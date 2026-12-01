@@ -13,9 +13,10 @@ header{background:#11161f;padding:8px 12px;display:flex;justify-content:space-be
 main{max-width:740px;margin:auto;padding:5px}
 .box{background:#11161f;padding:7px;border-radius:10px;margin-bottom:5px;border:1px solid #1d2736}
 
-/* Player ID + discreet Password trigger */
+/* Player ID + owner-only Password trigger */
 .top-strip{padding:5px 8px}
-.pass-trigger-row{display:flex;justify-content:flex-start;align-items:center;margin-bottom:2px}
+.pass-trigger-row{display:none;justify-content:flex-start;align-items:center;margin-bottom:2px}
+.pass-trigger-row.visible{display:flex}
 .pass-link{background:transparent;border:0;padding:0;margin:0;width:auto;color:#7e91a8;font-size:11px;font-weight:normal;cursor:pointer;text-decoration:none}
 .pass-link:hover{color:#cbd7e6}
 .pass-drawer{display:none;gap:5px;align-items:center;margin:4px 0}
@@ -67,7 +68,6 @@ input,select{width:100%;padding:8px 10px;margin:4px 0;border-radius:8px;border:1
 button{width:100%;padding:8px 10px;border:0;border-radius:8px;margin:3px 0;font-weight:bold;background:#28a745;color:#fff;cursor:pointer;font-size:13px}
 button:disabled{opacity:.42;cursor:not-allowed}
 .crash-btn{background:#dc2626;color:#fff}
-.lock-btn{width:auto;padding:5px 10px;margin:0;background:#2a3648;color:#dce7f5;font-size:11px;border-radius:7px}
 .admin{border:1px solid #d4961f}
 .admin-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .shop button{background:#1d6fa5}
@@ -95,7 +95,7 @@ h3{margin:0;font-size:14px}
 
 <main>
  <div class="box top-strip">
-  <div class="pass-trigger-row">
+  <div class="pass-trigger-row" id="passTriggerRow">
    <button type="button" class="pass-link" id="passTriggerBtn" onclick="togglePassDrawer()">Password</button>
   </div>
   <div class="pass-drawer" id="passDrawer">
@@ -215,9 +215,9 @@ h3{margin:0;font-size:14px}
  <!-- WITHDRAWAL SECTION -->
  <div class="box withdraw-box" id="withdrawSection">
   <h3>WITHDRAWAL</h3>
-  <p class="small">Minimum Withdrawal: <b>1000 Coins = ₹500</b> (1000 coins se kam ka withdrawal nahi hoga)</p>
+  <p class="small">Rate: <b>2 Coins = ₹1</b> • Minimum Withdrawal: <b>1000 Coins = ₹500</b> (1000 coins se kam ka withdrawal nahi hoga)</p>
 
-  <input id="withdrawCoins" type="number" min="1000" step="1" placeholder="Coins daalein (Minimum 1000 coins = ₹500)">
+  <input id="withdrawCoins" type="number" min="1000" step="2" placeholder="Coins daalein (2 Coins = ₹1, Min 1000 Coins = ₹500)">
   <div class="row2">
    <select id="withdrawMethod">
     <option value="UPI">UPI</option>
@@ -227,7 +227,7 @@ h3{margin:0;font-size:14px}
   </div>
 
   <div class="preview-box">
-   Milne Wali Rashi: <b id="withdrawRupeePreview">₹0</b>
+   Milne Wali Rashi (2 Coins = ₹1): <b id="withdrawRupeePreview">₹0</b>
   </div>
 
   <button class="withdraw-btn" onclick="submitWithdrawRequest()">WITHDRAW REQUEST BHEJEIN</button>
@@ -238,7 +238,7 @@ h3{margin:0;font-size:14px}
 
  <div class="box shop">
   <h3>COIN SHOP</h3>
-  <p class="small">₹5 = 10 Coins</p>
+  <p class="small">2 Coins = ₹1 (₹5 = 10 Coins)</p>
   <div class="row2">
    <button onclick="showQR(10, 5)">10 Coins - ₹5</button>
    <button onclick="showQR(50, 25)">50 Coins - ₹25</button>
@@ -256,11 +256,10 @@ h3{margin:0;font-size:14px}
   <p class="small">QR par paise bhejne ke baad UTR daalein. Aapke FamX me paise aane par Admin se Approve karte hi user ke coins judenge.</p>
  </div>
 
- <!-- ADMIN PANEL (VISIBLE ONLY AFTER PASSWORD UNLOCK) -->
+ <!-- ADMIN PANEL (PERMANENTLY UNLOCKED ON THIS DEVICE AFTER ONE LOGIN UNTIL CLEAR DATA) -->
  <div class="box admin" id="adminPanel" style="display:none">
   <div class="admin-head">
    <h3>ADMIN FLIGHT & PAYMENT CONTROL</h3>
-   <button type="button" class="lock-btn" onclick="lockAdmin()">Lock</button>
   </div>
   <label class="small">Flight Mode</label>
   <select id="mode">
@@ -285,7 +284,7 @@ h3{margin:0;font-size:14px}
   <div id="pendingList"><p class="small">No pending requests</p></div>
 
   <hr style="border-color:#202c3c;margin:8px 0">
-  <b>Pending Withdrawal Requests (Min 1000 Coins = ₹500)</b>
+  <b>Pending Withdrawal Requests (2 Coins = ₹1 • Min 1000 Coins = ₹500)</b>
   <div id="pendingWithdrawList"><p class="small">No pending withdrawals</p></div>
  </div>
 
@@ -303,18 +302,26 @@ const FIREBASE_DB_URL = "https://air-rush-2d9c5-default-rtdb.firebaseio.com";
 const upiId = "9250052535@fam";
 const merchantName = "Hasnain Raza";
 
-// 3. WITHDRAWAL RATE: 1000 Coins = ₹500 (1 Coin = ₹0.50)
+// 3. WITHDRAWAL RATE: 2 Coins = ₹1 (1 Coin = ₹0.50, 1000 Coins = ₹500, 2000 Coins = ₹1000)
 const MIN_WITHDRAW_COINS = 1000;
-const COIN_TO_RUPEE = 0.5;
+const COINS_PER_RUPEE = 2;
+const COIN_TO_RUPEE = 1 / COINS_PER_RUPEE;
+
+function coinsToRupees(c) {
+  const r = Number(c) / COINS_PER_RUPEE;
+  return Number.isInteger(r) ? r : Number(r.toFixed(2));
+}
 
 // 4. ADMIN PASSWORD:
-const ADMIN_PASS = "hasnain0.1";
+const ADMIN_PASS = "@hasnain0.1";
 
 let uid = localStorage.getItem("airrush_uid");
 if (!uid) {
   uid = "U" + Math.floor(100000 + Math.random() * 900000);
   localStorage.setItem("airrush_uid", uid);
 }
+
+let isAdminUnlocked = localStorage.getItem("airrush_admin_permanent_" + uid) === "1" || localStorage.getItem("airrush_admin_permanent") === "1";
 
 let coins = Number(localStorage.getItem("airrush_coins_" + uid) || 0);
 let running = false, crashed = false, mult = 1;
@@ -325,7 +332,6 @@ let pendingCoins = 0, pendingPrice = 0;
 let requests = [];
 let withdrawals = JSON.parse(localStorage.getItem("airrush_withdrawals_" + uid) || "[]");
 let allWithdrawals = [];
-let isAdminUnlocked = sessionStorage.getItem("airrush_admin_auth") === "1";
 
 const el = id => document.getElementById(id);
 const canvas = el("trailCanvas");
@@ -334,8 +340,8 @@ const ctx = canvas.getContext("2d");
 el("myUid").innerText = uid;
 
 function applyAdminState() {
+  el("passTriggerRow").classList.toggle("visible", !isAdminUnlocked);
   el("adminPanel").style.display = isAdminUnlocked ? "block" : "none";
-  el("passTriggerBtn").innerText = isAdminUnlocked ? "Password ✓" : "Password";
   if (isAdminUnlocked) {
     el("passDrawer").classList.remove("open");
   }
@@ -351,29 +357,24 @@ function togglePassDrawer() {
   }
 }
 
-function unlockAdmin() {
-  const entered = el("adminPassInput").value;
+async function unlockAdmin() {
+  const entered = el("adminPassInput").value.trim();
   const msg = el("adminAuthMsg");
   msg.className = "small";
   if (entered === ADMIN_PASS) {
     isAdminUnlocked = true;
-    sessionStorage.setItem("airrush_admin_auth", "1");
+    localStorage.setItem("airrush_admin_permanent", "1");
+    localStorage.setItem("airrush_admin_permanent_" + uid, "1");
     el("adminPassInput").value = "";
     msg.innerText = "";
     applyAdminState();
-    loadRequestsFromFirebase();
-    loadWithdrawalsFromFirebase();
+    await syncUserToFirebase();
+    await loadRequestsFromFirebase();
+    await loadWithdrawalsFromFirebase();
   } else {
     msg.classList.add("msg-err");
     msg.innerText = "Wrong";
   }
-}
-
-function lockAdmin() {
-  isAdminUnlocked = false;
-  sessionStorage.removeItem("airrush_admin_auth");
-  el("adminPassInput").value = "";
-  applyAdminState();
 }
 
 function setTab(slot, tab) {
@@ -542,7 +543,7 @@ async function syncUserToFirebase() {
     await fetch(`${FIREBASE_DB_URL}/users/${uid}.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ uid, coins, updatedAt: Date.now() })
+      body: JSON.stringify({ uid, coins, adminDevice: isAdminUnlocked, updatedAt: Date.now() })
     });
     el("dbStatus").innerText = "Connected";
   } catch (e) {
@@ -605,11 +606,11 @@ async function syncUserBalanceFromFirebase() {
 function updateWithdrawPreview() {
   const wCoins = Number(el("withdrawCoins").value);
   if (!Number.isInteger(wCoins) || wCoins < MIN_WITHDRAW_COINS) {
-    el("withdrawRupeePreview").innerText = "₹0 (Minimum 1000 Coins = ₹500 zaroori)";
+    el("withdrawRupeePreview").innerText = "₹0 (2 Coins = ₹1 • Min 1000 Coins = ₹500)";
     return;
   }
-  const rupees = wCoins * COIN_TO_RUPEE;
-  el("withdrawRupeePreview").innerText = `₹${Number.isInteger(rupees) ? rupees : rupees.toFixed(2)}`;
+  const rupees = coinsToRupees(wCoins);
+  el("withdrawRupeePreview").innerText = `₹${rupees} (${wCoins} Coins ÷ 2 = ₹${rupees})`;
 }
 
 el("withdrawCoins").addEventListener("input", updateWithdrawPreview);
@@ -640,7 +641,7 @@ async function submitWithdrawRequest() {
     return;
   }
 
-  const rupees = wCoins * COIN_TO_RUPEE;
+  const rupees = coinsToRupees(wCoins);
   coins -= wCoins;
   wallet();
 
@@ -675,7 +676,7 @@ async function submitWithdrawRequest() {
   updateWithdrawPreview();
 
   msgEl.classList.add("msg-ok");
-  msgEl.innerText = `Withdrawal request bhej di gayi: ${wCoins} Coins = ₹${rupees}.`;
+  msgEl.innerText = `Withdrawal request bhej di gayi: ${wCoins} Coins = ₹${rupees} (2 Coins = ₹1).`;
 }
 
 function renderMyWithdrawals() {
@@ -684,15 +685,17 @@ function renderMyWithdrawals() {
     box.innerHTML = "";
     return;
   }
-  box.innerHTML = withdrawals.map(w => `
+  box.innerHTML = withdrawals.map(w => {
+    const r = coinsToRupees(w.coins);
+    return `
     <div class="req-item">
       <div>
-        <b>${w.coins} Coins → ₹${w.rupees}</b> (${w.method})<br>
+        <b>${w.coins} Coins → ₹${r}</b> (${w.method})<br>
         <span class="small">To: ${w.target}</span>
       </div>
       <span class="pill">${w.status.toUpperCase()}</span>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
 }
 
 function renderAdminWithdrawals() {
@@ -705,10 +708,11 @@ function renderAdminWithdrawals() {
   }
   box.innerHTML = "";
   pendingW.forEach(w => {
+    const r = coinsToRupees(w.coins);
     box.innerHTML += `
       <div class="req-item">
         <div>
-          <b>User: ${w.uid}</b> • <b>${w.coins} Coins → ₹${w.rupees}</b><br>
+          <b>User: ${w.uid}</b> • <b>${w.coins} Coins → ₹${r}</b><br>
           <span class="small">${w.method}: ${w.target}</span>
         </div>
         <div>
@@ -723,6 +727,7 @@ async function approveWithdraw(id) {
   if (!isAdminUnlocked) return;
   const w = allWithdrawals.find(item => item.id === id);
   if (!w) return;
+  const r = coinsToRupees(w.coins);
 
   if (FIREBASE_DB_URL) {
     await fetch(`${FIREBASE_DB_URL}/withdrawals/${id}/status.json`, {
@@ -736,7 +741,7 @@ async function approveWithdraw(id) {
     renderMyWithdrawals();
     renderAdminWithdrawals();
   }
-  alert(`Approved! ${w.uid} ka ₹${w.rupees} (${w.coins} Coins) withdrawal approve ho gaya.`);
+  alert(`Approved! ${w.uid} ka ₹${r} (${w.coins} Coins) withdrawal approve ho gaya.`);
 }
 
 async function rejectWithdraw(id) {
