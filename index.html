@@ -44,7 +44,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <body>
 <header>
  <div class="logo">✈ AIR RUSH</div>
- <div class="wallet">🪙 <span id="coins">1000</span></div>
+ <div class="wallet">🪙 <span id="coins">0</span></div>
 </header>
 
 <main>
@@ -176,7 +176,7 @@ if (!uid) {
   localStorage.setItem("airrush_uid", uid);
 }
 
-let coins = Number(localStorage.getItem("airrush_coins_" + uid) || 1000);
+let coins = Number(localStorage.getItem("airrush_coins_" + uid) || 0);
 let running = false, mult = 1;
 let bets = { 1: null, 2: null };
 let start = 0, crashAt = 0, timer;
@@ -535,7 +535,7 @@ async function approveReq(id) {
   if (FIREBASE_DB_URL) {
     const uRes = await fetch(`${FIREBASE_DB_URL}/users/${req.uid}/coins.json`);
     const curCoins = await uRes.json();
-    const nextCoins = (typeof curCoins === "number" ? curCoins : 1000) + req.coins;
+    const nextCoins = (typeof curCoins === "number" ? curCoins : 0) + req.coins;
     await fetch(`${FIREBASE_DB_URL}/users/${req.uid}/coins.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
