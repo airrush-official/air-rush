@@ -26,6 +26,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .crash-btn{background:#e53935;color:#fff}
 .admin{border:1px solid #e3a52e}
 .shop button{background:#277fbd}
+.withdraw-box{border:1px solid #2d8a68}
+.withdraw-btn{background:#1bb76e;color:#fff}
+.preview-box{background:#0d131a;padding:10px 12px;border-radius:8px;margin:8px 0;border:1px dashed #334860;font-size:14px}
 .qr-box{text-align:center;background:#0d131a;padding:12px;border-radius:10px;margin-top:10px;border:1px solid #27374b}
 .qr-box img{width:185px;height:185px;background:#fff;padding:8px;border-radius:8px}
 .req-item{background:#0d131a;padding:10px;border-radius:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
@@ -34,6 +37,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pill{background:#223244;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:bold}
 .small{font-size:12px;color:#b4c4d4}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.msg-ok{color:#4ade80;font-weight:bold}
+.msg-err{color:#ff6b6b;font-weight:bold}
 </style>
 </head>
 <body>
@@ -77,6 +82,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
  </div>
 
+ <!-- WITHDRAWAL SECTION -->
+ <div class="box withdraw-box" id="withdrawSection">
+  <h3>💸 WITHDRAWAL</h3>
+  <p class="small">Minimum Withdrawal: <b>1000 Coins = ₹500</b> (1000 coins se kam ka withdrawal nahi hoga)</p>
+
+  <input id="withdrawCoins" type="number" min="1000" step="1" placeholder="Coins daalein (Minimum 1000 coins = ₹500)">
+  <select id="withdrawMethod">
+   <option value="UPI">UPI</option>
+   <option value="Bank Transfer">Bank Transfer</option>
+  </select>
+  <input id="withdrawTarget" type="text" placeholder="UPI ID ya Bank Account / Mobile Number daalein">
+
+  <div class="preview-box">
+   Milne Wali Rashi: <b id="withdrawRupeePreview">₹0</b>
+  </div>
+
+  <button class="withdraw-btn" onclick="submitWithdrawRequest()">WITHDRAW REQUEST BHEJEIN</button>
+  <p id="withdrawMsg" class="small"></p>
+
+  <div id="myWithdrawHistory"></div>
+ </div>
+
  <div class="box shop">
   <h3>🛒 COIN SHOP</h3>
   <p>₹5 = 10 Coins</p>
@@ -118,6 +145,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <hr style="border-color:#263547;margin:12px 0">
   <b>Pending Coin Requests (FamX QR)</b>
   <div id="pendingList"><p class="small">No pending requests</p></div>
+
+  <hr style="border-color:#263547;margin:12px 0">
+  <b>Pending Withdrawal Requests (Min 1000 Coins = ₹500)</b>
+  <div id="pendingWithdrawList"><p class="small">No pending withdrawals</p></div>
  </div>
 
  <div class="box">
@@ -135,6 +166,10 @@ const FIREBASE_DB_URL = "https://air-rush-2d9c5-default-rtdb.firebaseio.com";
 const upiId = "9250052535@fam";
 const merchantName = "Hasnain Raza";
 
+// 3. WITHDRAWAL RATE: 1000 Coins = ₹500 (1 Coin = ₹0.50)
+const MIN_WITHDRAW_COINS = 1000;
+const COIN_TO_RUPEE = 0.5;
+
 let uid = localStorage.getItem("airrush_uid");
 if (!uid) {
   uid = "U" + Math.floor(100000 + Math.random() * 900000);
@@ -148,6 +183,8 @@ let start = 0, crashAt = 0, timer;
 let history = [];
 let pendingCoins = 0, pendingPrice = 0;
 let requests = [];
+let withdrawals = JSON.parse(localStorage.getItem("airrush_withdrawals_" + uid) || "[]");
+let allWithdrawals = [];
 
 const el = id => document.getElementById(id);
 const canvas = el("trailCanvas");
@@ -216,6 +253,27 @@ async function loadRequestsFromFirebase() {
   }
 }
 
+async function loadWithdrawalsFromFirebase() {
+  if (!FIREBASE_DB_URL) {
+    allWithdrawals = [...withdrawals];
+    renderMyWithdrawals();
+    renderAdminWithdrawals();
+    return;
+  }
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/withdrawals.json`);
+    const data = await res.json();
+    allWithdrawals = data ? Object.values(data).sort((a, b) => b.createdAt - a.createdAt) : [];
+    withdrawals = allWithdrawals.filter(w => w.uid === uid);
+    localStorage.setItem("airrush_withdrawals_" + uid, JSON.stringify(withdrawals));
+    renderMyWithdrawals();
+    renderAdminWithdrawals();
+  } catch (e) {
+    renderMyWithdrawals();
+    renderAdminWithdrawals();
+  }
+}
+
 async function syncUserBalanceFromFirebase() {
   if (!FIREBASE_DB_URL) return;
   try {
@@ -227,6 +285,177 @@ async function syncUserBalanceFromFirebase() {
       localStorage.setItem("airrush_coins_" + uid, String(coins));
     }
   } catch (e) {}
+}
+
+function updateWithdrawPreview() {
+  const wCoins = Number(el("withdrawCoins").value);
+  if (!Number.isInteger(wCoins) || wCoins < MIN_WITHDRAW_COINS) {
+    el("withdrawRupeePreview").innerText = "₹0 (Minimum 1000 Coins = ₹500 zaroori)";
+    return;
+  }
+  const rupees = wCoins * COIN_TO_RUPEE;
+  el("withdrawRupeePreview").innerText = `₹${Number.isInteger(rupees) ? rupees : rupees.toFixed(2)}`;
+}
+
+el("withdrawCoins").addEventListener("input", updateWithdrawPreview);
+
+async function submitWithdrawRequest() {
+  const wCoins = Number(el("withdrawCoins").value);
+  const method = el("withdrawMethod").value;
+  const target = el("withdrawTarget").value.trim();
+  const msgEl = el("withdrawMsg");
+
+  msgEl.className = "small";
+
+  if (!Number.isInteger(wCoins) || wCoins < MIN_WITHDRAW_COINS) {
+    msgEl.classList.add("msg-err");
+    msgEl.innerText = "1000 Coins (₹500) se kam ka withdrawal nahi ho sakta. Minimum 1000 coins daalein.";
+    return;
+  }
+
+  if (wCoins > coins) {
+    msgEl.classList.add("msg-err");
+    msgEl.innerText = "Aapke wallet me itne coins nahi hain.";
+    return;
+  }
+
+  if (target.length < 4) {
+    msgEl.classList.add("msg-err");
+    msgEl.innerText = "Sahi UPI ID ya Bank / Mobile number daalein.";
+    return;
+  }
+
+  const rupees = wCoins * COIN_TO_RUPEE;
+  coins -= wCoins;
+  wallet();
+
+  const wObj = {
+    id: "WDR_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+    uid,
+    coins: wCoins,
+    rupees,
+    method,
+    target,
+    status: "pending",
+    createdAt: Date.now()
+  };
+
+  if (FIREBASE_DB_URL) {
+    await fetch(`${FIREBASE_DB_URL}/withdrawals/${wObj.id}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(wObj)
+    });
+    await loadWithdrawalsFromFirebase();
+  } else {
+    withdrawals.unshift(wObj);
+    allWithdrawals.unshift(wObj);
+    localStorage.setItem("airrush_withdrawals_" + uid, JSON.stringify(withdrawals));
+    renderMyWithdrawals();
+    renderAdminWithdrawals();
+  }
+
+  el("withdrawCoins").value = "";
+  el("withdrawTarget").value = "";
+  updateWithdrawPreview();
+
+  msgEl.classList.add("msg-ok");
+  msgEl.innerText = `Withdrawal request bhej di gayi: ${wCoins} Coins = ₹${rupees}.`;
+}
+
+function renderMyWithdrawals() {
+  const box = el("myWithdrawHistory");
+  if (!withdrawals.length) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = withdrawals.map(w => `
+    <div class="req-item">
+      <div>
+        <b>${w.coins} Coins → ₹${w.rupees}</b> (${w.method})<br>
+        <span class="small">To: ${w.target}</span>
+      </div>
+      <span class="pill">${w.status.toUpperCase()}</span>
+    </div>
+  `).join("");
+}
+
+function renderAdminWithdrawals() {
+  const box = el("pendingWithdrawList");
+  const pendingW = allWithdrawals.filter(w => w.status === "pending");
+  if (!pendingW.length) {
+    box.innerHTML = '<p class="small">No pending withdrawals</p>';
+    return;
+  }
+  box.innerHTML = "";
+  pendingW.forEach(w => {
+    box.innerHTML += `
+      <div class="req-item">
+        <div>
+          <b>User: ${w.uid}</b> • <b>${w.coins} Coins → ₹${w.rupees}</b><br>
+          <span class="small">${w.method}: ${w.target}</span>
+        </div>
+        <div>
+          <button onclick="approveWithdraw('${w.id}')" style="background:#1bb76e">Paid / Approve</button>
+          <button onclick="rejectWithdraw('${w.id}')" style="background:#e53935">Reject & Refund</button>
+        </div>
+      </div>`;
+  });
+}
+
+async function approveWithdraw(id) {
+  const w = allWithdrawals.find(item => item.id === id);
+  if (!w) return;
+
+  if (FIREBASE_DB_URL) {
+    await fetch(`${FIREBASE_DB_URL}/withdrawals/${id}/status.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify("approved")
+    });
+    await loadWithdrawalsFromFirebase();
+  } else {
+    w.status = "approved";
+    renderMyWithdrawals();
+    renderAdminWithdrawals();
+  }
+  alert(`Approved! ${w.uid} ka ₹${w.rupees} (${w.coins} Coins) withdrawal approve ho gaya.`);
+}
+
+async function rejectWithdraw(id) {
+  const w = allWithdrawals.find(item => item.id === id);
+  if (!w) return;
+
+  if (FIREBASE_DB_URL) {
+    const uRes = await fetch(`${FIREBASE_DB_URL}/users/${w.uid}/coins.json`);
+    const curCoins = await uRes.json();
+    const refundedCoins = (typeof curCoins === "number" ? curCoins : 0) + w.coins;
+    await fetch(`${FIREBASE_DB_URL}/users/${w.uid}/coins.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(refundedCoins)
+    });
+    await fetch(`${FIREBASE_DB_URL}/withdrawals/${id}/status.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify("rejected")
+    });
+    if (w.uid === uid) {
+      coins = refundedCoins;
+      el("coins").innerText = coins;
+      localStorage.setItem("airrush_coins_" + uid, String(coins));
+    }
+    await loadWithdrawalsFromFirebase();
+  } else {
+    w.status = "rejected";
+    if (w.uid === uid) {
+      coins += w.coins;
+      wallet();
+    }
+    renderMyWithdrawals();
+    renderAdminWithdrawals();
+  }
+  alert(`Rejected! ${w.coins} Coins ${w.uid} ke wallet me wapas kar diye gaye.`);
 }
 
 function showQR(n, price) {
@@ -481,9 +710,12 @@ function endRound() {
 }
 
 wallet();
+updateWithdrawPreview();
 loadRequestsFromFirebase();
+loadWithdrawalsFromFirebase();
 setInterval(() => {
   loadRequestsFromFirebase();
+  loadWithdrawalsFromFirebase();
   syncUserBalanceFromFirebase();
 }, 5000);
 newRound();
