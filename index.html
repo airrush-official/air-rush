@@ -6,39 +6,75 @@
 <title>AIR RUSH</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0d131a;color:#fff;font-family:Arial,sans-serif}
-header{background:#18222f;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263547}
-.logo{font-size:22px;color:#ff4d4d;font-weight:bold;letter-spacing:1px}
-.wallet{background:#25364a;padding:8px 12px;border-radius:10px;font-weight:bold}
-main{max-width:680px;margin:auto;padding:12px}
-.box{background:#16202c;padding:14px;border-radius:12px;margin-bottom:12px;border:1px solid #233244}
-.game{height:310px;background:radial-gradient(circle at top,#1c3b57,#0d131a 75%);position:relative;overflow:hidden;border-radius:12px;border:1px solid #283b52}
+body{margin:0;background:#070a0f;color:#f3f6fa;font-family:Arial,sans-serif}
+header{background:#11161f;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e2938;position:sticky;top:0;z-index:20}
+.logo{font-size:19px;color:#ff2442;font-weight:bold;letter-spacing:.9px}
+.wallet{background:#18212f;padding:6px 12px;border-radius:999px;font-weight:bold;font-size:13px;border:1px solid #29394f}
+main{max-width:740px;margin:auto;padding:8px}
+.box{background:#11161f;padding:10px;border-radius:10px;margin-bottom:8px;border:1px solid #1d2736}
+.top-strip{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px}
+
+/* Aviator Game Screen */
+.game{height:245px;background:radial-gradient(circle at 65% 25%,#12253a,#070a0f 78%);position:relative;overflow:hidden;border-radius:10px;border:1px solid #202f42}
 canvas{position:absolute;inset:0;width:100%;height:100%}
-#mult{position:relative;z-index:2;margin-top:78px;text-align:center;font-size:52px;font-weight:bold;text-shadow:0 4px 18px rgba(0,0,0,.6)}
-#status{position:relative;z-index:2;text-align:center;color:#c7d6e5;font-size:14px;margin-top:4px}
-#plane{position:absolute;left:10%;bottom:15%;font-size:40px;z-index:3;transform:rotate(-12deg);transition:transform .08s linear}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:540px){.controls{grid-template-columns:1fr}}
-input,select{width:100%;padding:11px;margin:6px 0;border-radius:8px;border:1px solid #2c3e54;background:#0d131a;color:#fff}
-button{width:100%;padding:11px;border:0;border-radius:8px;margin:5px 0;font-weight:bold;background:#1bb76e;color:#fff;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
-.cash{background:#f5a623;color:#111}
-.crash-btn{background:#e53935;color:#fff}
-.admin{border:1px solid #e3a52e}
-.shop button{background:#277fbd}
-.withdraw-box{border:1px solid #2d8a68}
-.withdraw-btn{background:#1bb76e;color:#fff}
-.preview-box{background:#0d131a;padding:10px 12px;border-radius:8px;margin:8px 0;border:1px dashed #334860;font-size:14px}
-.qr-box{text-align:center;background:#0d131a;padding:12px;border-radius:10px;margin-top:10px;border:1px solid #27374b}
-.qr-box img{width:185px;height:185px;background:#fff;padding:8px;border-radius:8px}
-.req-item{background:#0d131a;padding:10px;border-radius:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
-.req-item button{width:auto;padding:8px 12px;margin:2px}
-.history-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.pill{background:#223244;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:bold}
-.small{font-size:12px;color:#b4c4d4}
+.hud{position:relative;z-index:2;pointer-events:none;padding-top:44px;text-align:center}
+#mult{font-size:46px;font-weight:bold;letter-spacing:-1px;line-height:1.05;text-shadow:0 4px 18px rgba(0,0,0,.75)}
+#status{color:#b4c4d6;font-size:11px;margin-top:4px;text-transform:uppercase;letter-spacing:.8px}
+.sub-caption{font-size:11px;color:#93a5ba;margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* Screenshot-style Bet / Auto Panel */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:620px){.controls{grid-template-columns:1fr}}
+.bet-card{background:#121720;padding:10px;border-radius:14px;border:1px solid #232d3d}
+.pill-switch{display:grid;grid-template-columns:1fr 1fr;max-width:210px;margin:0 auto 8px auto;background:#090c11;padding:2px;border-radius:999px;border:1px solid #222d3d}
+.switch-btn{margin:0;padding:4px 12px;font-size:11px;border-radius:999px;background:transparent;color:#9aaac0;font-weight:bold}
+.switch-btn.active{background:#273142;color:#fff}
+
+.auto-strip{display:none;justify-content:space-between;align-items:center;gap:8px;background:#0b0f16;padding:6px 9px;border-radius:9px;border:1px solid #1f2a3a;margin-bottom:8px;font-size:11px;color:#b8c7d9}
+.auto-strip.show{display:flex}
+.auto-strip label{display:flex;align-items:center;gap:5px;margin:0}
+.auto-strip input[type="checkbox"]{margin:0;accent-color:#ff9f0a}
+.auto-strip input[type="number"]{width:74px;padding:4px 6px;margin:0;font-size:12px;text-align:center;border-radius:7px}
+
+.deck-row{display:grid;grid-template-columns:136px 1fr;gap:10px;align-items:stretch}
+.amt-box{display:flex;align-items:center;justify-content:space-between;background:#090c11;border:1px solid #253042;border-radius:999px;padding:3px 6px}
+.round-step{width:24px;height:24px;margin:0;padding:0;border-radius:50%;background:#3a4252;color:#d6dee9;font-size:14px;line-height:24px;text-align:center;font-weight:bold}
+.amt-box input{width:68px;margin:0;padding:4px 2px;border:0;background:transparent;color:#fff;text-align:center;font-size:15px;font-weight:bold}
+
+.grid-2x2{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+.preset-btn{margin:0;padding:5px 4px;font-size:12px;background:#0b0f16;color:#9fb0c5;border:1px solid #1e2838;border-radius:999px;font-weight:bold}
+.preset-btn:hover{background:#17202e;color:#fff}
+
+.big-cta-wrap{display:flex;flex-direction:column;justify-content:stretch}
+.cta-btn{width:100%;height:100%;min-height:76px;margin:0;padding:10px;border-radius:14px;font-weight:bold;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15}
+.bet-green{background:#28a745;color:#fff;border:1px solid #48c764;font-size:15px;letter-spacing:.6px}
+.cash-orange{background:#f59e0b;color:#111;border:1px solid #fbbf24;font-size:14px;letter-spacing:.4px}
+.cash-sub{font-size:15px;font-weight:bold;color:#111}
+
+.bet-foot{margin-top:6px;font-size:11px;color:#9cb0c7;min-height:15px;display:flex;justify-content:space-between;align-items:center}
+
+input,select{width:100%;padding:9px 10px;margin:5px 0;border-radius:8px;border:1px solid #263549;background:#090d12;color:#fff;font-size:13px}
+button{width:100%;padding:9px 10px;border:0;border-radius:8px;margin:4px 0;font-weight:bold;background:#28a745;color:#fff;cursor:pointer;font-size:13px}
+button:disabled{opacity:.42;cursor:not-allowed}
+.crash-btn{background:#dc2626;color:#fff}
+.lock-btn{width:auto;padding:6px 11px;margin:0;background:#2a3648;color:#dce7f5;font-size:11px;border-radius:7px}
+.admin{border:1px solid #d4961f}
+.admin-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.shop button{background:#1d6fa5}
+.withdraw-box{border:1px solid #247a5b}
+.withdraw-btn{background:#28a745;color:#fff}
+.preview-box{background:#090d12;padding:8px 10px;border-radius:7px;margin:6px 0;border:1px dashed #2b3d54;font-size:13px}
+.qr-box{text-align:center;background:#090d12;padding:10px;border-radius:8px;margin-top:8px;border:1px solid #223042}
+.qr-box img{width:170px;height:170px;background:#fff;padding:6px;border-radius:8px}
+.req-item{background:#090d12;padding:8px 10px;border-radius:7px;margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;flex-wrap:wrap}
+.req-item button{width:auto;padding:6px 10px;margin:2px;font-size:12px}
+.history-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pill{background:#192534;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:bold;color:#dce7f5}
+.small{font-size:11px;color:#9cb0c7}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .msg-ok{color:#4ade80;font-weight:bold}
-.msg-err{color:#ff6b6b;font-weight:bold}
+.msg-err{color:#f87171;font-weight:bold}
+h3{margin:0;font-size:15px}
 </style>
 </head>
 <body>
@@ -48,37 +84,111 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </header>
 
 <main>
- <div class="box">
-  <div class="small">Your Player ID: <b id="myUid">...</b> • Status: <span id="dbStatus">Connecting...</span></div>
+ <div class="box top-strip">
+  <div class="small">Player ID: <b id="myUid">...</b></div>
+  <div class="small">Status: <span id="dbStatus">Connecting...</span></div>
  </div>
 
  <div class="box">
   <div class="game" id="gameArena">
    <canvas id="trailCanvas"></canvas>
-   <div id="mult">1.00x</div>
-   <div id="status">WAITING FOR ROUND</div>
-   <div id="plane">✈️</div>
+   <div class="hud">
+    <div id="mult">1.00x</div>
+    <div id="status">WAITING FOR ROUND</div>
+   </div>
   </div>
-  <p class="small">AVIATOR MODE • Multiplier badhne se pehle CASH OUT karein</p>
+  <div class="sub-caption">
+   <span>AVIATOR MODE • Multiplier badhne se pehle CASH OUT karein</span>
+   <span>Dual Bet Deck</span>
+  </div>
  </div>
 
+ <!-- SCREENSHOT-STYLE BET / AUTO SLOTS -->
  <div class="controls">
-  <div class="box">
-   <b>SLOT 1</b>
-   <input id="amount1" type="number" value="50" min="1" placeholder="Bet Coins">
-   <input id="auto1" type="number" step="0.1" min="1.1" placeholder="Auto Cashout (e.g. 2.0)">
-   <button onclick="bet(1)" id="b1">BET</button>
-   <button class="cash" onclick="cashout(1)" id="c1" disabled>CASH OUT</button>
-   <p id="i1" class="small">Ready</p>
+  <div class="bet-card">
+   <div class="pill-switch">
+    <button type="button" class="switch-btn active" id="tabBet1" onclick="setTab(1, 'bet')">Bet</button>
+    <button type="button" class="switch-btn" id="tabAuto1" onclick="setTab(1, 'auto')">Auto</button>
+   </div>
+
+   <div class="auto-strip" id="autoStrip1">
+    <label>
+     <input id="autoEnabled1" type="checkbox">
+     <span>Auto Cash Out</span>
+    </label>
+    <input id="auto1" type="number" step="0.1" min="1.1" placeholder="2.0x">
+   </div>
+
+   <div class="deck-row">
+    <div>
+     <div class="amt-box">
+      <button type="button" class="round-step" onclick="stepAmount(1, -10)">-</button>
+      <input id="amount1" type="number" value="50" min="1">
+      <button type="button" class="round-step" onclick="stepAmount(1, 10)">+</button>
+     </div>
+     <div class="grid-2x2">
+      <button type="button" class="preset-btn" onclick="setChip(1, 20)">20</button>
+      <button type="button" class="preset-btn" onclick="setChip(1, 50)">50</button>
+      <button type="button" class="preset-btn" onclick="setChip(1, 100)">100</button>
+      <button type="button" class="preset-btn" onclick="setChip(1, 200)">200</button>
+     </div>
+    </div>
+
+    <div class="big-cta-wrap">
+     <button class="cta-btn bet-green" onclick="bet(1)" id="b1">BET</button>
+     <button class="cta-btn cash-orange" onclick="cashout(1)" id="c1" disabled style="display:none">
+      <span>CASH OUT</span>
+      <span class="cash-sub" id="cashAmt1">0</span>
+     </button>
+    </div>
+   </div>
+
+   <div class="bet-foot">
+    <span id="i1">Ready</span>
+   </div>
   </div>
 
-  <div class="box">
-   <b>SLOT 2</b>
-   <input id="amount2" type="number" value="100" min="1" placeholder="Bet Coins">
-   <input id="auto2" type="number" step="0.1" min="1.1" placeholder="Auto Cashout (e.g. 2.0)">
-   <button onclick="bet(2)" id="b2">BET</button>
-   <button class="cash" onclick="cashout(2)" id="c2" disabled>CASH OUT</button>
-   <p id="i2" class="small">Ready</p>
+  <div class="bet-card">
+   <div class="pill-switch">
+    <button type="button" class="switch-btn active" id="tabBet2" onclick="setTab(2, 'bet')">Bet</button>
+    <button type="button" class="switch-btn" id="tabAuto2" onclick="setTab(2, 'auto')">Auto</button>
+   </div>
+
+   <div class="auto-strip" id="autoStrip2">
+    <label>
+     <input id="autoEnabled2" type="checkbox">
+     <span>Auto Cash Out</span>
+    </label>
+    <input id="auto2" type="number" step="0.1" min="1.1" placeholder="2.0x">
+   </div>
+
+   <div class="deck-row">
+    <div>
+     <div class="amt-box">
+      <button type="button" class="round-step" onclick="stepAmount(2, -10)">-</button>
+      <input id="amount2" type="number" value="100" min="1">
+      <button type="button" class="round-step" onclick="stepAmount(2, 10)">+</button>
+     </div>
+     <div class="grid-2x2">
+      <button type="button" class="preset-btn" onclick="setChip(2, 20)">20</button>
+      <button type="button" class="preset-btn" onclick="setChip(2, 50)">50</button>
+      <button type="button" class="preset-btn" onclick="setChip(2, 100)">100</button>
+      <button type="button" class="preset-btn" onclick="setChip(2, 200)">200</button>
+     </div>
+    </div>
+
+    <div class="big-cta-wrap">
+     <button class="cta-btn bet-green" onclick="bet(2)" id="b2">BET</button>
+     <button class="cta-btn cash-orange" onclick="cashout(2)" id="c2" disabled style="display:none">
+      <span>CASH OUT</span>
+      <span class="cash-sub" id="cashAmt2">0</span>
+     </button>
+    </div>
+   </div>
+
+   <div class="bet-foot">
+    <span id="i2">Ready</span>
+   </div>
   </div>
  </div>
 
@@ -88,11 +198,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <p class="small">Minimum Withdrawal: <b>1000 Coins = ₹500</b> (1000 coins se kam ka withdrawal nahi hoga)</p>
 
   <input id="withdrawCoins" type="number" min="1000" step="1" placeholder="Coins daalein (Minimum 1000 coins = ₹500)">
-  <select id="withdrawMethod">
-   <option value="UPI">UPI</option>
-   <option value="Bank Transfer">Bank Transfer</option>
-  </select>
-  <input id="withdrawTarget" type="text" placeholder="UPI ID ya Bank Account / Mobile Number daalein">
+  <div class="row2">
+   <select id="withdrawMethod">
+    <option value="UPI">UPI</option>
+    <option value="Bank Transfer">Bank Transfer</option>
+   </select>
+   <input id="withdrawTarget" type="text" placeholder="UPI ID / Account / Mobile">
+  </div>
 
   <div class="preview-box">
    Milne Wali Rashi: <b id="withdrawRupeePreview">₹0</b>
@@ -106,24 +218,44 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
  <div class="box shop">
   <h3>🛒 COIN SHOP</h3>
-  <p>₹5 = 10 Coins</p>
-  <button onclick="showQR(10, 5)">10 Coins - Buy ₹5</button>
-  <button onclick="showQR(50, 25)">50 Coins - Buy ₹25</button>
+  <p class="small">₹5 = 10 Coins</p>
+  <div class="row2">
+   <button onclick="showQR(10, 5)">10 Coins - ₹5</button>
+   <button onclick="showQR(50, 25)">50 Coins - ₹25</button>
+  </div>
   <button onclick="showQR(100, 50)">100 Coins - Buy ₹50</button>
 
   <div class="qr-box" id="qrBox" style="display:none">
-   <p id="qrTitle" style="font-weight:bold"></p>
+   <p id="qrTitle" style="font-weight:bold;margin:0 0 6px 0"></p>
    <img id="qrImg" src="" alt="Payment QR Code">
    <p class="small" id="qrUpiText"></p>
    <input id="utrInput" type="text" placeholder="12-digit UPI UTR / Transaction ID daalein">
-   <button onclick="submitPaymentRequest()" style="background:#1bb76e">Payment Bhej Di - Request Karein</button>
+   <button onclick="submitPaymentRequest()" style="background:#28a745">Payment Bhej Di - Request Karein</button>
    <p class="small" id="payMsg" style="color:#f5a623"></p>
   </div>
   <p class="small">QR par paise bhejne ke baad UTR daalein. Aapke FamX me paise aane par Admin se Approve karte hi user ke coins judenge.</p>
  </div>
 
- <div class="box admin">
-  <h3>⚙ ADMIN FLIGHT & PAYMENT CONTROL</h3>
+ <!-- SHOWN ONLY TO ADMIN UID -->
+ <div class="box admin" id="adminLoginBox" style="display:none">
+  <div class="admin-head">
+   <h3>🔐 ADMIN ACCESS</h3>
+   <span class="small">Owner Only</span>
+  </div>
+  <p class="small">Admin password daalein.</p>
+  <div class="row2">
+   <input id="adminPassInput" type="password" placeholder="Admin Password daalein">
+   <button type="button" onclick="unlockAdmin()">Unlock Admin</button>
+  </div>
+  <p id="adminAuthMsg" class="small"></p>
+ </div>
+
+ <!-- FULL ADMIN PANEL (VISIBLE & ACTIVE ONLY AFTER ADMIN LOGIN) -->
+ <div class="box admin" id="adminPanel" style="display:none">
+  <div class="admin-head">
+   <h3>⚙ ADMIN FLIGHT & PAYMENT CONTROL</h3>
+   <button type="button" class="lock-btn" onclick="lockAdmin()">🔒 Lock</button>
+  </div>
   <label class="small">Flight Mode</label>
   <select id="mode">
    <option value="random">Random Mode</option>
@@ -142,11 +274,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
   </div>
 
-  <hr style="border-color:#263547;margin:12px 0">
+  <hr style="border-color:#202c3c;margin:10px 0">
   <b>Pending Coin Requests (FamX QR)</b>
   <div id="pendingList"><p class="small">No pending requests</p></div>
 
-  <hr style="border-color:#263547;margin:12px 0">
+  <hr style="border-color:#202c3c;margin:10px 0">
   <b>Pending Withdrawal Requests (Min 1000 Coins = ₹500)</b>
   <div id="pendingWithdrawList"><p class="small">No pending withdrawals</p></div>
  </div>
@@ -159,7 +291,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <script>
 // 1. APNA FIREBASE REALTIME DATABASE URL YAHAN DALEIN:
-// Example: "https://your-project-id-default-rtdb.firebaseio.com"
 const FIREBASE_DB_URL = "https://air-rush-2d9c5-default-rtdb.firebaseio.com";
 
 // 2. AAPKI FAMX QR DETAILS:
@@ -170,14 +301,20 @@ const merchantName = "Hasnain Raza";
 const MIN_WITHDRAW_COINS = 1000;
 const COIN_TO_RUPEE = 0.5;
 
+// 4. SIRF AAPKI ADMIN UID AUR PASSWORD:
+const ADMIN_UID = "U663167";
+const ADMIN_PASS = "hasnain0.1";
+
 let uid = localStorage.getItem("airrush_uid");
 if (!uid) {
   uid = "U" + Math.floor(100000 + Math.random() * 900000);
   localStorage.setItem("airrush_uid", uid);
 }
 
+const isOwnerDevice = uid === ADMIN_UID;
+
 let coins = Number(localStorage.getItem("airrush_coins_" + uid) || 0);
-let running = false, mult = 1;
+let running = false, crashed = false, mult = 1;
 let bets = { 1: null, 2: null };
 let start = 0, crashAt = 0, timer;
 let history = [];
@@ -185,6 +322,7 @@ let pendingCoins = 0, pendingPrice = 0;
 let requests = [];
 let withdrawals = JSON.parse(localStorage.getItem("airrush_withdrawals_" + uid) || "[]");
 let allWithdrawals = [];
+let isAdminUnlocked = isOwnerDevice && sessionStorage.getItem("airrush_admin_auth") === "1";
 
 const el = id => document.getElementById(id);
 const canvas = el("trailCanvas");
@@ -192,28 +330,192 @@ const ctx = canvas.getContext("2d");
 
 el("myUid").innerText = uid;
 
+function applyAdminVisibility() {
+  if (!isOwnerDevice) {
+    el("adminLoginBox").style.display = "none";
+    el("adminPanel").style.display = "none";
+    return;
+  }
+  el("adminPanel").style.display = isAdminUnlocked ? "block" : "none";
+  el("adminLoginBox").style.display = isAdminUnlocked ? "none" : "block";
+}
+
+function unlockAdmin() {
+  if (!isOwnerDevice) return;
+  const entered = el("adminPassInput").value;
+  const msg = el("adminAuthMsg");
+  msg.className = "small";
+  if (entered === ADMIN_PASS) {
+    isAdminUnlocked = true;
+    sessionStorage.setItem("airrush_admin_auth", "1");
+    el("adminPassInput").value = "";
+    msg.innerText = "";
+    applyAdminVisibility();
+    renderRequests();
+    renderAdminWithdrawals();
+  } else {
+    msg.classList.add("msg-err");
+    msg.innerText = "Galat Admin Password!";
+  }
+}
+
+function lockAdmin() {
+  isAdminUnlocked = false;
+  sessionStorage.removeItem("airrush_admin_auth");
+  el("adminPassInput").value = "";
+  applyAdminVisibility();
+}
+
+function setTab(slot, tab) {
+  el("tabBet" + slot).classList.toggle("active", tab === "bet");
+  el("tabAuto" + slot).classList.toggle("active", tab === "auto");
+  el("autoStrip" + slot).classList.toggle("show", tab === "auto");
+  if (tab === "auto") {
+    el("autoEnabled" + slot).checked = true;
+    if (!el("auto" + slot).value) el("auto" + slot).value = "2.0";
+  }
+}
+
+function stepAmount(slot, delta) {
+  if (el("amount" + slot).disabled) return;
+  const cur = Math.max(1, Number(el("amount" + slot).value) || 0);
+  el("amount" + slot).value = Math.max(1, cur + delta);
+}
+
+function setChip(slot, val) {
+  if (el("amount" + slot).disabled) return;
+  el("amount" + slot).value = val;
+}
+
 function resizeCanvas() {
   const rect = el("gameArena").getBoundingClientRect();
   canvas.width = rect.width;
   canvas.height = rect.height;
+  renderArena(running ? Math.min(1, ((Date.now() - start) / 1000) / 8) : 0);
 }
 window.addEventListener("resize", resizeCanvas);
-resizeCanvas();
 
-function drawCurve(progress) {
+function drawAviatorJet(x, y, angleRad, thrustPhase) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angleRad);
+
+  const flameLen = 14 + Math.sin(thrustPhase * 22) * 5;
+  const grad = ctx.createLinearGradient(-22, 0, -22 - flameLen, 0);
+  grad.addColorStop(0, "#ffd166");
+  grad.addColorStop(0.5, "#ff5400");
+  grad.addColorStop(1, "rgba(255,36,66,0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(-22, -4);
+  ctx.quadraticCurveTo(-22 - flameLen, 0, -22, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#c81e3a";
+  ctx.beginPath();
+  ctx.moveTo(-18, -3);
+  ctx.lineTo(-27, -14);
+  ctx.lineTo(-10, -4);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ff2442";
+  ctx.beginPath();
+  ctx.moveTo(26, 0);
+  ctx.quadraticCurveTo(10, -8, -22, -6);
+  ctx.lineTo(-25, 0);
+  ctx.lineTo(-22, 6);
+  ctx.quadraticCurveTo(10, 8, 26, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#9be7ff";
+  ctx.beginPath();
+  ctx.moveTo(11, -2);
+  ctx.quadraticCurveTo(3, -8, -5, -4);
+  ctx.quadraticCurveTo(2, -1, 11, -2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ff5c77";
+  ctx.beginPath();
+  ctx.moveTo(-2, 1);
+  ctx.lineTo(-14, 15);
+  ctx.lineTo(-4, 15);
+  ctx.lineTo(7, 2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCrashBurst(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI * 2 * i) / 12;
+    const len = i % 2 === 0 ? 22 : 13;
+    ctx.strokeStyle = i % 2 === 0 ? "#ff2442" : "#ffb703";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 5, Math.sin(a) * 5);
+    ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function renderArena(progress, tSec = 0) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const startX = canvas.width * 0.1;
+
+  ctx.strokeStyle = "rgba(148, 175, 206, 0.07)";
+  ctx.lineWidth = 1;
+  for (let gx = 40; gx < canvas.width; gx += 56) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 0);
+    ctx.lineTo(gx, canvas.height);
+    ctx.stroke();
+  }
+  for (let gy = 36; gy < canvas.height; gy += 44) {
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(canvas.width, gy);
+    ctx.stroke();
+  }
+
+  const startX = canvas.width * 0.11;
   const startY = canvas.height * 0.82;
-  const endX = canvas.width * Math.min(0.86, 0.1 + progress * 0.75);
-  const endY = canvas.height * Math.max(0.16, 0.82 - progress * 0.65);
+  const endX = canvas.width * Math.min(0.84, 0.11 + progress * 0.72);
+  const endY = canvas.height * Math.max(0.20, 0.82 - Math.pow(progress, 0.85) * 0.60);
 
   ctx.beginPath();
   ctx.moveTo(startX, startY);
   ctx.quadraticCurveTo(startX, endY, endX, endY);
-  ctx.strokeStyle = running ? "#ff4d4d" : "#7c8ea3";
-  ctx.lineWidth = 4;
+  ctx.lineTo(endX, startY);
+  ctx.closePath();
+  const areaGrad = ctx.createLinearGradient(0, endY, 0, startY);
+  areaGrad.addColorStop(0, "rgba(255,36,66,0.24)");
+  areaGrad.addColorStop(1, "rgba(255,36,66,0.01)");
+  ctx.fillStyle = areaGrad;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(startX, startY);
+  ctx.quadraticCurveTo(startX, endY, endX, endY);
+  ctx.strokeStyle = "#ff2442";
+  ctx.lineWidth = 3.5;
   ctx.stroke();
+
+  if (crashed) {
+    drawCrashBurst(endX, endY);
+  } else {
+    const angle = -Math.min(0.55, 0.16 + progress * 0.34);
+    drawAviatorJet(endX, endY, angle, tSec);
+  }
 }
+
+resizeCanvas();
 
 function wallet() {
   el("coins").innerText = coins;
@@ -223,7 +525,7 @@ function wallet() {
 
 async function syncUserToFirebase() {
   if (!FIREBASE_DB_URL) {
-    el("dbStatus").innerText = "Local Mode (Firebase URL not set)";
+    el("dbStatus").innerText = "Local Mode";
     return;
   }
   try {
@@ -232,13 +534,14 @@ async function syncUserToFirebase() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ uid, coins, updatedAt: Date.now() })
     });
-    el("dbStatus").innerText = "Connected to Firebase";
+    el("dbStatus").innerText = "Connected";
   } catch (e) {
     el("dbStatus").innerText = "Sync error";
   }
 }
 
 async function loadRequestsFromFirebase() {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   if (!FIREBASE_DB_URL) {
     renderRequests();
     return;
@@ -263,14 +566,16 @@ async function loadWithdrawalsFromFirebase() {
   try {
     const res = await fetch(`${FIREBASE_DB_URL}/withdrawals.json`);
     const data = await res.json();
-    allWithdrawals = data ? Object.values(data).sort((a, b) => b.createdAt - a.createdAt) : [];
-    withdrawals = allWithdrawals.filter(w => w.uid === uid);
+    const list = data ? Object.values(data).sort((a, b) => b.createdAt - a.createdAt) : [];
+    withdrawals = list.filter(w => w.uid === uid);
     localStorage.setItem("airrush_withdrawals_" + uid, JSON.stringify(withdrawals));
     renderMyWithdrawals();
-    renderAdminWithdrawals();
+    if (isOwnerDevice && isAdminUnlocked) {
+      allWithdrawals = list;
+      renderAdminWithdrawals();
+    }
   } catch (e) {
     renderMyWithdrawals();
-    renderAdminWithdrawals();
   }
 }
 
@@ -381,6 +686,7 @@ function renderMyWithdrawals() {
 }
 
 function renderAdminWithdrawals() {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   const box = el("pendingWithdrawList");
   const pendingW = allWithdrawals.filter(w => w.status === "pending");
   if (!pendingW.length) {
@@ -396,14 +702,15 @@ function renderAdminWithdrawals() {
           <span class="small">${w.method}: ${w.target}</span>
         </div>
         <div>
-          <button onclick="approveWithdraw('${w.id}')" style="background:#1bb76e">Paid / Approve</button>
-          <button onclick="rejectWithdraw('${w.id}')" style="background:#e53935">Reject & Refund</button>
+          <button onclick="approveWithdraw('${w.id}')" style="background:#28a745">Paid / Approve</button>
+          <button onclick="rejectWithdraw('${w.id}')" style="background:#dc2626">Reject & Refund</button>
         </div>
       </div>`;
   });
 }
 
 async function approveWithdraw(id) {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   const w = allWithdrawals.find(item => item.id === id);
   if (!w) return;
 
@@ -423,6 +730,7 @@ async function approveWithdraw(id) {
 }
 
 async function rejectWithdraw(id) {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   const w = allWithdrawals.find(item => item.id === id);
   if (!w) return;
 
@@ -506,6 +814,7 @@ async function submitPaymentRequest() {
 }
 
 function renderRequests() {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   const box = el("pendingList");
   const pendingOnly = requests.filter(r => r.status === "pending");
   if (pendingOnly.length === 0) {
@@ -521,14 +830,15 @@ function renderRequests() {
           <span class="small">UTR: ${r.utr}</span>
         </div>
         <div>
-          <button onclick="approveReq('${r.id}')" style="background:#1bb76e">Approve</button>
-          <button onclick="rejectReq('${r.id}')" style="background:#e53935">Reject</button>
+          <button onclick="approveReq('${r.id}')" style="background:#28a745">Approve</button>
+          <button onclick="rejectReq('${r.id}')" style="background:#dc2626">Reject</button>
         </div>
       </div>`;
   });
 }
 
 async function approveReq(id) {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   const req = requests.find(r => r.id === id);
   if (!req) return;
 
@@ -562,6 +872,7 @@ async function approveReq(id) {
 }
 
 async function rejectReq(id) {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   if (FIREBASE_DB_URL) {
     await fetch(`${FIREBASE_DB_URL}/requests/${id}/status.json`, {
       method: "PUT",
@@ -576,6 +887,7 @@ async function rejectReq(id) {
 }
 
 function adminCrashNow() {
+  if (!isOwnerDevice || !isAdminUnlocked) return;
   if (!running) {
     alert("Abhi koi flight chal nahi rahi.");
     return;
@@ -587,6 +899,7 @@ function adminCrashNow() {
 function bet(p) {
   if (!running || bets[p]) return;
   const n = Number(el("amount" + p).value);
+  const autoOn = el("autoEnabled" + p).checked;
   const autoVal = Number(el("auto" + p).value);
   if (!Number.isInteger(n) || n <= 0) {
     alert("Sahi bet coins daalein");
@@ -599,14 +912,18 @@ function bet(p) {
   coins -= n;
   bets[p] = {
     amount: n,
-    auto: autoVal >= 1.1 ? autoVal : null,
+    auto: (autoOn && autoVal >= 1.1) ? autoVal : null,
     done: false
   };
   wallet();
-  el("b" + p).disabled = true;
+  el("b" + p).style.display = "none";
+  el("c" + p).style.display = "flex";
+  el("c" + p).disabled = false;
+  el("cashAmt" + p).innerText = n;
   el("amount" + p).disabled = true;
   el("auto" + p).disabled = true;
-  el("i" + p).innerText = "Bet placed: " + n + (bets[p].auto ? ` (Auto ${bets[p].auto}x)` : "");
+  el("autoEnabled" + p).disabled = true;
+  el("i" + p).innerText = `Bet ${n}` + (bets[p].auto ? ` • Auto ${bets[p].auto}x` : "");
 }
 
 function cashout(p) {
@@ -616,16 +933,17 @@ function cashout(p) {
   const won = Math.floor(b.amount * mult);
   coins += won;
   wallet();
-  el("i" + p).innerText = `Cashed out at ${mult.toFixed(2)}x → Won ${won} coins!`;
+  el("i" + p).innerText = `Won ${won} @ ${mult.toFixed(2)}x`;
   el("c" + p).disabled = true;
 }
 
 function newRound() {
   running = true;
+  crashed = false;
   mult = 1;
   bets = { 1: null, 2: null };
-  const mode = el("mode").value;
-  const forced = Number(el("forceCrashInput").value);
+  const mode = (isOwnerDevice && el("mode")) ? el("mode").value : "random";
+  const forced = (isOwnerDevice && el("forceCrashInput")) ? Number(el("forceCrashInput").value) : 0;
 
   if (forced && forced >= 1.05) {
     crashAt = forced;
@@ -643,16 +961,17 @@ function newRound() {
   el("mult").innerText = "1.00x";
   el("mult").style.color = "#fff";
   el("status").innerText = "PLANE TAKING OFF - PLACE BET";
-  el("plane").innerText = "✈️";
-  el("plane").style.left = "10%";
-  el("plane").style.bottom = "15%";
-  drawCurve(0);
+  renderArena(0, 0);
 
   for (let p = 1; p <= 2; p++) {
+    el("b" + p).style.display = "flex";
     el("b" + p).disabled = false;
+    el("c" + p).style.display = "none";
     el("c" + p).disabled = true;
+    el("cashAmt" + p).innerText = "0";
     el("amount" + p).disabled = false;
     el("auto" + p).disabled = false;
+    el("autoEnabled" + p).disabled = false;
     el("i" + p).innerText = "Ready";
   }
 
@@ -663,10 +982,8 @@ function newRound() {
     const progress = Math.min(1, t / 8);
 
     el("mult").innerText = mult.toFixed(2) + "x";
-    el("plane").style.left = Math.min(84, 10 + progress * 74) + "%";
-    el("plane").style.bottom = Math.min(78, 15 + progress * 63) + "%";
     el("status").innerText = "FLYING";
-    drawCurve(progress);
+    renderArena(progress, t);
 
     for (let p = 1; p <= 2; p++) {
       const b = bets[p];
@@ -675,7 +992,7 @@ function newRound() {
           cashout(p);
         } else {
           el("c" + p).disabled = false;
-          el("c" + p).innerText = "CASH OUT " + Math.floor(b.amount * mult);
+          el("cashAmt" + p).innerText = Math.floor(b.amount * mult);
         }
       }
     }
@@ -689,16 +1006,21 @@ function newRound() {
 function endRound() {
   clearInterval(timer);
   running = false;
+  crashed = true;
+  const t = Math.max(0, (Date.now() - start) / 1000);
+  const progress = Math.min(1, t / 8);
+
   el("mult").innerText = `CRASHED @ ${crashAt.toFixed(2)}x`;
-  el("mult").style.color = "#ff4d4d";
-  el("status").innerText = "ROUND OVER";
-  el("plane").innerText = "💥";
+  el("mult").style.color = "#ff2442";
+  el("status").innerText = "FLEW AWAY";
+  renderArena(progress, t);
 
   for (let p = 1; p <= 2; p++) {
     if (bets[p] && !bets[p].done) {
-      el("i" + p).innerText = `Lost ${bets[p].amount} coins`;
+      el("i" + p).innerText = `Lost ${bets[p].amount}`;
     }
     el("c" + p).disabled = true;
+    el("b" + p).style.display = "flex";
     el("b" + p).disabled = true;
   }
 
@@ -709,6 +1031,7 @@ function endRound() {
   setTimeout(newRound, 3500);
 }
 
+applyAdminVisibility();
 wallet();
 updateWithdrawPreview();
 loadRequestsFromFirebase();
