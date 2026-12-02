@@ -72,6 +72,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .admin-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .shop button{background:#1d6fa5}
 .withdraw-box{border:1px solid #247a5b}
+.withdraw-plan-btn{background:#182230;color:#dce7f5;border:1px solid #2d3e54;margin:0}
+.withdraw-plan-btn.active{background:#1d6fa5;color:#fff;border-color:#4ea8de}
 .withdraw-btn{background:#28a745;color:#fff}
 .preview-box{background:#090d12;padding:7px 9px;border-radius:7px;margin:5px 0;border:1px dashed #2b3d54;font-size:13px}
 .qr-box{text-align:center;background:#090d12;padding:9px;border-radius:8px;margin-top:6px;border:1px solid #223042}
@@ -215,19 +217,17 @@ h3{margin:0;font-size:14px}
  <!-- WITHDRAWAL SECTION -->
  <div class="box withdraw-box" id="withdrawSection">
   <h3>WITHDRAWAL</h3>
-  <p class="small">Rate: <b>2 Coins = ₹1</b> • Minimum Withdrawal: <b>1000 Coins = ₹500</b> (1000 coins se kam ka withdrawal nahi hoga)</p>
+  <p class="small">In dono me se ek option chunein: <b>10000 Coins = ₹2000</b> ya <b>20000 Coins = ₹4500</b></p>
 
-  <input id="withdrawCoins" type="number" min="1000" step="2" placeholder="Coins daalein (2 Coins = ₹1, Min 1000 Coins = ₹500)">
   <div class="row2">
-   <select id="withdrawMethod">
-    <option value="UPI">UPI</option>
-    <option value="Bank Transfer">Bank Transfer</option>
-   </select>
-   <input id="withdrawTarget" type="text" placeholder="UPI ID / Account / Mobile">
+   <button type="button" class="withdraw-plan-btn active" id="wPlan10000" onclick="selectWithdrawPlan(10000, 2000)">10000 Coins → ₹2000</button>
+   <button type="button" class="withdraw-plan-btn" id="wPlan20000" onclick="selectWithdrawPlan(20000, 4500)">20000 Coins → ₹4500</button>
   </div>
 
+  <input id="withdrawTarget" type="text" placeholder="Apni UPI ID daalein (jaise name@upi)">
+
   <div class="preview-box">
-   Milne Wali Rashi (2 Coins = ₹1): <b id="withdrawRupeePreview">₹0</b>
+   Selected Option: <b id="withdrawRupeePreview">10000 Coins → ₹2000</b>
   </div>
 
   <button class="withdraw-btn" onclick="submitWithdrawRequest()">WITHDRAW REQUEST BHEJEIN</button>
@@ -238,12 +238,15 @@ h3{margin:0;font-size:14px}
 
  <div class="box shop">
   <h3>COIN SHOP</h3>
-  <p class="small">2 Coins = ₹1 (₹5 = 10 Coins)</p>
+  <p class="small">Coin packs chunein aur QR par payment karke UTR daalein</p>
   <div class="row2">
-   <button onclick="showQR(10, 5)">10 Coins - ₹5</button>
+   <button onclick="showQR(20, 10)">20 Coins - ₹10</button>
    <button onclick="showQR(50, 25)">50 Coins - ₹25</button>
   </div>
-  <button onclick="showQR(100, 50)">100 Coins - Buy ₹50</button>
+  <div class="row2">
+   <button onclick="showQR(100, 50)">100 Coins - ₹50</button>
+   <button onclick="showQR(210, 100)">210 Coins - ₹100</button>
+  </div>
 
   <div class="qr-box" id="qrBox" style="display:none">
    <p id="qrTitle" style="font-weight:bold;margin:0 0 6px 0"></p>
@@ -302,7 +305,7 @@ h3{margin:0;font-size:14px}
   <div id="pendingList"><p class="small">No pending requests</p></div>
 
   <hr style="border-color:#202c3c;margin:8px 0">
-  <b>Pending Withdrawal Requests (2 Coins = ₹1 • Min 1000 Coins = ₹500)</b>
+  <b>Pending Withdrawal Requests (10000 Coins = ₹2000 • 20000 Coins = ₹4500)</b>
   <div id="pendingWithdrawList"><p class="small">No pending withdrawals</p></div>
  </div>
 
@@ -320,14 +323,14 @@ const FIREBASE_DB_URL = "https://air-rush-2d9c5-default-rtdb.firebaseio.com";
 const upiId = "9250052535@fam";
 const merchantName = "Air Rush";
 
-// 3. WITHDRAWAL RATE: 2 Coins = ₹1 (1 Coin = ₹0.50, 1000 Coins = ₹500, 2000 Coins = ₹1000)
-const MIN_WITHDRAW_COINS = 1000;
-const COINS_PER_RUPEE = 2;
-const COIN_TO_RUPEE = 1 / COINS_PER_RUPEE;
+// 3. WITHDRAWAL PACKAGES: 10000 Coins = ₹2000 | 20000 Coins = ₹4500
+let selectedWithdrawCoins = 10000;
+let selectedWithdrawRupees = 2000;
 
 function coinsToRupees(c) {
-  const r = Number(c) / COINS_PER_RUPEE;
-  return Number.isInteger(r) ? r : Number(r.toFixed(2));
+  if (Number(c) === 20000) return 4500;
+  if (Number(c) === 10000) return 2000;
+  return 0;
 }
 
 // 4. ADMIN PASSWORD:
@@ -470,6 +473,8 @@ function setTab(slot, tab) {
   if (tab === "auto") {
     el("autoEnabled" + slot).checked = true;
     if (!el("auto" + slot).value) el("auto" + slot).value = "1.5";
+  } else {
+    el("autoEnabled" + slot).checked = false;
   }
 }
 
@@ -804,45 +809,36 @@ async function syncGlobalCrashFromFirebase() {
   } catch (e) {}
 }
 
-function updateWithdrawPreview() {
-  const wCoins = Number(el("withdrawCoins").value);
-  if (!Number.isInteger(wCoins) || wCoins < MIN_WITHDRAW_COINS) {
-    el("withdrawRupeePreview").innerText = "₹0 (2 Coins = ₹1 • Min 1000 Coins = ₹500)";
-    return;
-  }
-  const rupees = coinsToRupees(wCoins);
-  el("withdrawRupeePreview").innerText = `₹${rupees} (${wCoins} Coins ÷ 2 = ₹${rupees})`;
+function selectWithdrawPlan(wCoins, rupees) {
+  selectedWithdrawCoins = wCoins;
+  selectedWithdrawRupees = rupees;
+  el("wPlan10000").classList.toggle("active", wCoins === 10000);
+  el("wPlan20000").classList.toggle("active", wCoins === 20000);
+  el("withdrawRupeePreview").innerText = `${wCoins} Coins → ₹${rupees}`;
+  el("withdrawMsg").className = "small";
+  el("withdrawMsg").innerText = "";
 }
 
-el("withdrawCoins").addEventListener("input", updateWithdrawPreview);
-
 async function submitWithdrawRequest() {
-  const wCoins = Number(el("withdrawCoins").value);
-  const method = el("withdrawMethod").value;
+  const wCoins = selectedWithdrawCoins;
+  const rupees = selectedWithdrawRupees;
   const target = el("withdrawTarget").value.trim();
   const msgEl = el("withdrawMsg");
 
   msgEl.className = "small";
 
-  if (!Number.isInteger(wCoins) || wCoins < MIN_WITHDRAW_COINS) {
+  if (coins < wCoins) {
     msgEl.classList.add("msg-err");
-    msgEl.innerText = "1000 Coins (₹500) se kam ka withdrawal nahi ho sakta. Minimum 1000 coins daalein.";
+    msgEl.innerText = `Is withdrawal ke liye kam se kam ${wCoins} coins chahiye. Aapke paas abhi ${coins} coins hain.`;
     return;
   }
 
-  if (wCoins > coins) {
+  if (!target.includes("@") || target.length < 4) {
     msgEl.classList.add("msg-err");
-    msgEl.innerText = "Aapke wallet me itne coins nahi hain.";
+    msgEl.innerText = "Sahi UPI ID daalein (jaise name@upi).";
     return;
   }
 
-  if (target.length < 4) {
-    msgEl.classList.add("msg-err");
-    msgEl.innerText = "Sahi UPI ID ya Bank / Mobile number daalein.";
-    return;
-  }
-
-  const rupees = coinsToRupees(wCoins);
   coins -= wCoins;
   wallet();
 
@@ -851,7 +847,7 @@ async function submitWithdrawRequest() {
     uid,
     coins: wCoins,
     rupees,
-    method,
+    method: "UPI",
     target,
     status: "pending",
     createdAt: Date.now()
@@ -872,12 +868,10 @@ async function submitWithdrawRequest() {
     renderAdminWithdrawals();
   }
 
-  el("withdrawCoins").value = "";
   el("withdrawTarget").value = "";
-  updateWithdrawPreview();
 
   msgEl.classList.add("msg-ok");
-  msgEl.innerText = `Withdrawal request bhej di gayi: ${wCoins} Coins = ₹${rupees} (2 Coins = ₹1).`;
+  msgEl.innerText = `Withdrawal request bhej di gayi: ${wCoins} Coins → ₹${rupees} (UPI: ${target}).`;
 }
 
 function renderMyWithdrawals() {
@@ -887,12 +881,12 @@ function renderMyWithdrawals() {
     return;
   }
   box.innerHTML = withdrawals.map(w => {
-    const r = coinsToRupees(w.coins);
+    const r = w.rupees || coinsToRupees(w.coins);
     return `
     <div class="req-item">
       <div>
-        <b>${w.coins} Coins → ₹${r}</b> (${w.method})<br>
-        <span class="small">To: ${w.target}</span>
+        <b>${w.coins} Coins → ₹${r}</b> (UPI)<br>
+        <span class="small">UPI ID: ${w.target}</span>
       </div>
       <span class="pill">${w.status.toUpperCase()}</span>
     </div>`;
@@ -909,12 +903,12 @@ function renderAdminWithdrawals() {
   }
   box.innerHTML = "";
   pendingW.forEach(w => {
-    const r = coinsToRupees(w.coins);
+    const r = w.rupees || coinsToRupees(w.coins);
     box.innerHTML += `
       <div class="req-item">
         <div>
           <b>User: ${w.uid}</b> • <b>${w.coins} Coins → ₹${r}</b><br>
-          <span class="small">${w.method}: ${w.target}</span>
+          <span class="small">UPI ID: ${w.target}</span>
         </div>
         <div>
           <button onclick="approveWithdraw('${w.id}')" style="background:#28a745">Paid / Approve</button>
@@ -928,7 +922,6 @@ async function approveWithdraw(id) {
   if (!isAdminUnlocked) return;
   const w = allWithdrawals.find(item => item.id === id);
   if (!w) return;
-  const r = coinsToRupees(w.coins);
 
   if (FIREBASE_DB_URL) {
     await fetch(`${FIREBASE_DB_URL}/withdrawals/${id}/status.json`, {
@@ -1257,6 +1250,7 @@ function endRound() {
     el("c" + p).disabled = true;
     el("b" + p).style.display = "flex";
     el("b" + p).disabled = true;
+    el("autoEnabled" + p).checked = false;
   }
 
   history.unshift(crashAt.toFixed(2) + "x");
@@ -1274,7 +1268,7 @@ function endRound() {
 
 applyAdminState();
 wallet();
-updateWithdrawPreview();
+selectWithdrawPlan(10000, 2000);
 loadRequestsFromFirebase();
 loadWithdrawalsFromFirebase();
 syncGlobalCrashFromFirebase();
