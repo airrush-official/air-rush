@@ -67,7 +67,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 input,select{width:100%;padding:8px 10px;margin:4px 0;border-radius:8px;border:1px solid #263549;background:#090d12;color:#fff;font-size:13px}
 button{width:100%;padding:8px 10px;border:0;border-radius:8px;margin:3px 0;font-weight:bold;background:#28a745;color:#fff;cursor:pointer;font-size:13px}
 button:disabled{opacity:.42;cursor:not-allowed}
-.crash-btn{background:#dc2626;color:#fff}
 .save-btn{background:#1d6fa5;color:#fff}
 .admin{border:1px solid #d4961f}
 .admin-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
@@ -137,7 +136,7 @@ h3{margin:0;font-size:14px}
      <input id="autoEnabled1" type="checkbox">
      <span>Auto Cash Out</span>
     </label>
-    <input id="auto1" type="number" step="0.1" min="1.1" placeholder="2.0x">
+    <input id="auto1" type="number" step="0.1" min="1.1" placeholder="1.5x">
    </div>
 
    <div class="deck-row">
@@ -180,7 +179,7 @@ h3{margin:0;font-size:14px}
      <input id="autoEnabled2" type="checkbox">
      <span>Auto Cash Out</span>
     </label>
-    <input id="auto2" type="number" step="0.1" min="1.1" placeholder="2.0x">
+    <input id="auto2" type="number" step="0.1" min="1.1" placeholder="1.5x">
    </div>
 
    <div class="deck-row">
@@ -273,15 +272,14 @@ h3{margin:0;font-size:14px}
 
   <div class="row2">
    <div>
-    <label class="small">Set Next Crash (Optional e.g. 1.99 or 7)</label>
-    <input id="forceCrashInput" type="number" step="0.01" min="1.01" placeholder="e.g. 1.99 or 7">
+    <label class="small">One-Time Crash Point (e.g. 3.6 or 1.99)</label>
+    <input id="forceCrashInput" type="number" step="0.01" min="1.01" placeholder="Optional e.g. 3.6">
    </div>
    <div style="display:flex;align-items:flex-end">
     <button class="save-btn" onclick="saveGlobalCrashConfig(true)">SAVE CRASH (ALL USERS)</button>
    </div>
   </div>
-  <button class="crash-btn" onclick="adminCrashNow()">CRASH AEROPLANE NOW (ALL USERS)</button>
-  <p id="adminCrashStatus" class="small"></p>
+  <p id="adminCrashStatus" class="small">Active Rule: 1.00x - 2.00x (Har Baar 1-2 Ke Beech)</p>
 
   <hr style="border-color:#202c3c;margin:8px 0">
   <b>Direct Free Coins (Admin Only)</b>
@@ -348,11 +346,12 @@ let bets = { 1: null, 2: null };
 let start = 0, crashAt = 0, timer;
 let currentRoundId = "";
 let lastSeenRoundId = "";
+let consumedOneTimeRoundId = "";
+let activeRoundUsedOneTime = false;
 let syncedCrashConfig = {
   mode: "range_1_2",
   nextCrash: null,
   roundId: "",
-  forceCrashAt: null,
   updatedAt: 0
 };
 let history = [];
@@ -689,28 +688,34 @@ async function syncUserBalanceFromFirebase() {
   } catch (e) {}
 }
 
+function getModeLabel(mode) {
+  if (mode === "range_1_2") return "1.00x - 2.00x (Har Baar 1-2 Ke Beech)";
+  if (mode === "early") return "Early Crash (1.2x - 2.0x)";
+  if (mode === "medium") return "Medium Flight (2.0x - 4.0x)";
+  if (mode === "long") return "Long Flight (5.0x - 10.0x)";
+  return "Random Mode";
+}
+
 function updateAdminCrashLabel() {
   if (!el("adminCrashStatus")) return;
-  if (syncedCrashConfig.nextCrash) {
-    el("adminCrashStatus").innerText = `Next Round Fixed: ${Number(syncedCrashConfig.nextCrash).toFixed(2)}x`;
-  } else if (syncedCrashConfig.mode === "range_1_2") {
-    el("adminCrashStatus").innerText = "Active Global Rule: Har Baar 1.00x - 2.00x Ke Beech";
+  if (typeof syncedCrashConfig.nextCrash === "number" && syncedCrashConfig.nextCrash >= 1.01 && syncedCrashConfig.roundId !== consumedOneTimeRoundId) {
+    el("adminCrashStatus").innerText = `Next Round (1 Time): ${Number(syncedCrashConfig.nextCrash).toFixed(2)}x`;
   } else {
-    el("adminCrashStatus").innerText = `Active Global Rule: Mode ${syncedCrashConfig.mode}`;
+    el("adminCrashStatus").innerText = `Active Rule: ${getModeLabel(syncedCrashConfig.mode)}`;
   }
 }
 
-async function saveGlobalCrashConfig(clearInputAfter) {
+async function saveGlobalCrashConfig(showOneTimeAlert) {
   if (!isAdminUnlocked) return;
   const modeVal = el("mode") ? el("mode").value : "range_1_2";
   const rawForce = el("forceCrashInput") ? Number(el("forceCrashInput").value) : 0;
   const nextCrashVal = (rawForce && rawForce >= 1.01) ? Number(rawForce.toFixed(2)) : null;
+  const newRoundId = "R_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
 
   const payload = {
     mode: modeVal,
     nextCrash: nextCrashVal,
-    forceCrashAt: null,
-    roundId: "R_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+    roundId: newRoundId,
     updatedAt: Date.now()
   };
 
@@ -727,13 +732,26 @@ async function saveGlobalCrashConfig(clearInputAfter) {
     } catch (e) {}
   }
 
-  if (clearInputAfter && el("forceCrashInput")) {
+  if (showOneTimeAlert && nextCrashVal) {
+    alert(`Saved! Sabhi users ke mobile mein ek baar ${nextCrashVal.toFixed(2)}x par crash hoga.`);
+  }
+}
+
+async function consumeOneTimeCrashAfterRound(roundIdToClear) {
+  if (el("forceCrashInput")) {
     el("forceCrashInput").value = "";
   }
+  syncedCrashConfig.nextCrash = null;
+  updateAdminCrashLabel();
 
-  if (nextCrashVal) {
-    alert(`Saved! Agla round sabhi mobiles mein ${nextCrashVal.toFixed(2)}x par crash hoga.`);
-  }
+  if (!FIREBASE_DB_URL || !roundIdToClear) return;
+  try {
+    await fetch(`${FIREBASE_DB_URL}/liveCrash/nextCrash.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(null)
+    });
+  } catch (e) {}
 }
 
 async function syncGlobalCrashFromFirebase() {
@@ -747,7 +765,6 @@ async function syncGlobalCrashFromFirebase() {
       mode: data.mode || "range_1_2",
       nextCrash: typeof data.nextCrash === "number" ? data.nextCrash : null,
       roundId: data.roundId || "",
-      forceCrashAt: typeof data.forceCrashAt === "number" ? data.forceCrashAt : null,
       updatedAt: data.updatedAt || 0
     };
 
@@ -755,12 +772,6 @@ async function syncGlobalCrashFromFirebase() {
       el("mode").value = data.mode;
     }
     updateAdminCrashLabel();
-
-    if (running && typeof data.forceCrashAt === "number" && data.forceCrashAt >= 1.0 && data.updatedAt > start) {
-      crashAt = Math.min(mult, Number(data.forceCrashAt));
-      endRound();
-      return;
-    }
 
     if (data.roundId && data.roundId !== lastSeenRoundId && data.roundId !== currentRoundId) {
       lastSeenRoundId = data.roundId;
@@ -1068,30 +1079,6 @@ async function rejectReq(id) {
   }
 }
 
-async function adminCrashNow() {
-  if (!isAdminUnlocked) return;
-  if (!running) {
-    alert("Abhi koi aeroplane chal nahi raha.");
-    return;
-  }
-  const crashVal = Number(mult.toFixed(2));
-  crashAt = crashVal;
-  if (FIREBASE_DB_URL) {
-    try {
-      await fetch(`${FIREBASE_DB_URL}/liveCrash.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...syncedCrashConfig,
-          forceCrashAt: crashVal,
-          updatedAt: Date.now()
-        })
-      });
-    } catch (e) {}
-  }
-  endRound();
-}
-
 function bet(p) {
   if (!running || bets[p]) return;
   const n = Number(el("amount" + p).value);
@@ -1133,11 +1120,14 @@ function cashout(p) {
   el("c" + p).disabled = true;
 }
 
-function computeCrashPointForRound(cfg) {
+function computeCrashPointForRound(cfg, roundId) {
   const forced = cfg && typeof cfg.nextCrash === "number" && cfg.nextCrash >= 1.01 ? Number(cfg.nextCrash) : 0;
-  if (forced > 0) {
+  if (forced > 0 && roundId && roundId !== consumedOneTimeRoundId) {
+    consumedOneTimeRoundId = roundId;
+    activeRoundUsedOneTime = true;
     return forced;
   }
+  activeRoundUsedOneTime = false;
   const mode = (cfg && cfg.mode) || "range_1_2";
   if (mode === "range_1_2") {
     return Number((1.05 + Math.random() * 0.94).toFixed(2));
@@ -1163,7 +1153,7 @@ function newRound() {
   currentRoundId = syncedCrashConfig.roundId || ("R_" + Date.now());
   lastSeenRoundId = currentRoundId;
 
-  crashAt = computeCrashPointForRound(syncedCrashConfig);
+  crashAt = computeCrashPointForRound(syncedCrashConfig, currentRoundId);
   updateAdminCrashLabel();
 
   el("mult").innerText = "1.00x";
@@ -1215,6 +1205,10 @@ function endRound() {
   clearInterval(timer);
   running = false;
   crashed = true;
+  const finishedRoundId = currentRoundId;
+  const wasOneTime = activeRoundUsedOneTime;
+  activeRoundUsedOneTime = false;
+
   const t = Math.max(0, (Date.now() - start) / 1000);
   const progress = Math.min(1, t / 8);
 
@@ -1238,6 +1232,9 @@ function endRound() {
   el("history").innerHTML = history.map(h => `<span class="pill">${h}</span>`).join("");
 
   setTimeout(async () => {
+    if (wasOneTime) {
+      await consumeOneTimeCrashAfterRound(finishedRoundId);
+    }
     await syncGlobalCrashFromFirebase();
     newRound();
   }, 3500);
