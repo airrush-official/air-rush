@@ -1179,7 +1179,7 @@ function computeCrashPointForRound(cfg) {
 function flightTick() {
   if (!running) return;
   const t = (Date.now() - start) / 1000;
-  const isFastLowCut = syncedCrashConfig && syncedCrashConfig.mode === "fast_low_cut";
+  const isFastLowCut = !activeRoundCommandId && syncedCrashConfig && syncedCrashConfig.mode === "fast_low_cut";
   mult = Math.exp(t * 0.17);
   const effectiveCrash = isFastLowCut ? Math.min(crashAt, 2.50) : crashAt;
   const progress = Math.min(1, t / 8);
