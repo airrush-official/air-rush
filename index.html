@@ -68,6 +68,7 @@ input,select{width:100%;padding:8px 10px;margin:4px 0;border-radius:8px;border:1
 button{width:100%;padding:8px 10px;border:0;border-radius:8px;margin:3px 0;font-weight:bold;background:#28a745;color:#fff;cursor:pointer;font-size:13px}
 button:disabled{opacity:.42;cursor:not-allowed}
 .crash-btn{background:#dc2626;color:#fff}
+.save-btn{background:#1d6fa5;color:#fff}
 .admin{border:1px solid #d4961f}
 .admin-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .shop button{background:#1d6fa5}
@@ -261,8 +262,9 @@ h3{margin:0;font-size:14px}
   <div class="admin-head">
    <h3>ADMIN FLIGHT & PAYMENT CONTROL</h3>
   </div>
-  <label class="small">Flight Mode</label>
-  <select id="mode">
+  <label class="small">Flight Mode (Sabhi Users Ke Liye)</label>
+  <select id="mode" onchange="saveGlobalCrashConfig(false)">
+   <option value="range_1_2">1.00x - 2.00x (Har Baar 1-2 Ke Beech)</option>
    <option value="random">Random Mode</option>
    <option value="early">Early Crash (1.2x - 2.0x)</option>
    <option value="medium">Medium Flight (2.0x - 4.0x)</option>
@@ -271,13 +273,30 @@ h3{margin:0;font-size:14px}
 
   <div class="row2">
    <div>
-    <label class="small">Set Next Crash (Optional x)</label>
-    <input id="forceCrashInput" type="number" step="0.05" min="1.05" placeholder="e.g. 1.65">
+    <label class="small">Set Next Crash (Optional e.g. 1.99 or 7)</label>
+    <input id="forceCrashInput" type="number" step="0.01" min="1.01" placeholder="e.g. 1.99 or 7">
    </div>
    <div style="display:flex;align-items:flex-end">
-    <button class="crash-btn" onclick="adminCrashNow()">CRASH AEROPLANE NOW</button>
+    <button class="save-btn" onclick="saveGlobalCrashConfig(true)">SAVE CRASH (ALL USERS)</button>
    </div>
   </div>
+  <button class="crash-btn" onclick="adminCrashNow()">CRASH AEROPLANE NOW (ALL USERS)</button>
+  <p id="adminCrashStatus" class="small"></p>
+
+  <hr style="border-color:#202c3c;margin:8px 0">
+  <b>Direct Free Coins (Admin Only)</b>
+  <div class="row2">
+   <div>
+    <label class="small">Player ID</label>
+    <input id="freeCoinUidInput" type="text" placeholder="e.g. U123456">
+   </div>
+   <div>
+    <label class="small">Free Coins</label>
+    <input id="freeCoinAmtInput" type="number" min="1" step="1" placeholder="e.g. 2000">
+   </div>
+  </div>
+  <button onclick="adminGiveFreeCoins()" style="background:#16a34a">ADD FREE COINS</button>
+  <p id="freeCoinStatus" class="small"></p>
 
   <hr style="border-color:#202c3c;margin:8px 0">
   <b>Pending Coin Requests (FamX QR)</b>
@@ -327,6 +346,15 @@ let coins = Number(localStorage.getItem("airrush_coins_" + uid) || 0);
 let running = false, crashed = false, mult = 1;
 let bets = { 1: null, 2: null };
 let start = 0, crashAt = 0, timer;
+let currentRoundId = "";
+let lastSeenRoundId = "";
+let syncedCrashConfig = {
+  mode: "range_1_2",
+  nextCrash: null,
+  roundId: "",
+  forceCrashAt: null,
+  updatedAt: 0
+};
 let history = [];
 let pendingCoins = 0, pendingPrice = 0;
 let requests = [];
@@ -371,9 +399,67 @@ async function unlockAdmin() {
     await syncUserToFirebase();
     await loadRequestsFromFirebase();
     await loadWithdrawalsFromFirebase();
+    await syncGlobalCrashFromFirebase();
   } else {
     msg.classList.add("msg-err");
     msg.innerText = "Wrong";
+  }
+}
+
+async function adminGiveFreeCoins() {
+  if (!isAdminUnlocked) return;
+  const targetUid = el("freeCoinUidInput").value.trim();
+  const addAmt = Number(el("freeCoinAmtInput").value);
+  const statusEl = el("freeCoinStatus");
+  statusEl.className = "small";
+
+  if (!targetUid) {
+    statusEl.classList.add("msg-err");
+    statusEl.innerText = "Player ID daalein.";
+    return;
+  }
+  if (!Number.isInteger(addAmt) || addAmt <= 0) {
+    statusEl.classList.add("msg-err");
+    statusEl.innerText = "Sahi coins amount daalein (jaise 1000 ya 2000).";
+    return;
+  }
+
+  if (FIREBASE_DB_URL) {
+    try {
+      const uRes = await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/coins.json`);
+      const curCoins = await uRes.json();
+      const baseCoins = typeof curCoins === "number" ? curCoins : 0;
+      const updatedCoins = baseCoins + addAmt;
+
+      await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/coins.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedCoins)
+      });
+
+      if (targetUid === uid) {
+        coins = updatedCoins;
+        el("coins").innerText = coins;
+        localStorage.setItem("airrush_coins_" + uid, String(coins));
+      }
+
+      statusEl.className = "small msg-ok";
+      statusEl.innerText = `Added ${addAmt} free coins to ${targetUid} (Total: ${updatedCoins}).`;
+      el("freeCoinUidInput").value = "";
+      el("freeCoinAmtInput").value = "";
+    } catch (e) {
+      statusEl.className = "small msg-err";
+      statusEl.innerText = "Firebase update error.";
+    }
+  } else {
+    if (targetUid === uid) {
+      coins += addAmt;
+      wallet();
+    }
+    statusEl.className = "small msg-ok";
+    statusEl.innerText = `Added ${addAmt} free coins to ${targetUid}.`;
+    el("freeCoinUidInput").value = "";
+    el("freeCoinAmtInput").value = "";
   }
 }
 
@@ -383,7 +469,7 @@ function setTab(slot, tab) {
   el("autoStrip" + slot).classList.toggle("show", tab === "auto");
   if (tab === "auto") {
     el("autoEnabled" + slot).checked = true;
-    if (!el("auto" + slot).value) el("auto" + slot).value = "2.0";
+    if (!el("auto" + slot).value) el("auto" + slot).value = "1.5";
   }
 }
 
@@ -599,6 +685,87 @@ async function syncUserBalanceFromFirebase() {
       coins = remoteCoins;
       el("coins").innerText = coins;
       localStorage.setItem("airrush_coins_" + uid, String(coins));
+    }
+  } catch (e) {}
+}
+
+function updateAdminCrashLabel() {
+  if (!el("adminCrashStatus")) return;
+  if (syncedCrashConfig.nextCrash) {
+    el("adminCrashStatus").innerText = `Next Round Fixed: ${Number(syncedCrashConfig.nextCrash).toFixed(2)}x`;
+  } else if (syncedCrashConfig.mode === "range_1_2") {
+    el("adminCrashStatus").innerText = "Active Global Rule: Har Baar 1.00x - 2.00x Ke Beech";
+  } else {
+    el("adminCrashStatus").innerText = `Active Global Rule: Mode ${syncedCrashConfig.mode}`;
+  }
+}
+
+async function saveGlobalCrashConfig(clearInputAfter) {
+  if (!isAdminUnlocked) return;
+  const modeVal = el("mode") ? el("mode").value : "range_1_2";
+  const rawForce = el("forceCrashInput") ? Number(el("forceCrashInput").value) : 0;
+  const nextCrashVal = (rawForce && rawForce >= 1.01) ? Number(rawForce.toFixed(2)) : null;
+
+  const payload = {
+    mode: modeVal,
+    nextCrash: nextCrashVal,
+    forceCrashAt: null,
+    roundId: "R_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+    updatedAt: Date.now()
+  };
+
+  syncedCrashConfig = { ...payload };
+  updateAdminCrashLabel();
+
+  if (FIREBASE_DB_URL) {
+    try {
+      await fetch(`${FIREBASE_DB_URL}/liveCrash.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {}
+  }
+
+  if (clearInputAfter && el("forceCrashInput")) {
+    el("forceCrashInput").value = "";
+  }
+
+  if (nextCrashVal) {
+    alert(`Saved! Agla round sabhi mobiles mein ${nextCrashVal.toFixed(2)}x par crash hoga.`);
+  }
+}
+
+async function syncGlobalCrashFromFirebase() {
+  if (!FIREBASE_DB_URL) return;
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/liveCrash.json`);
+    const data = await res.json();
+    if (!data || typeof data !== "object") return;
+
+    syncedCrashConfig = {
+      mode: data.mode || "range_1_2",
+      nextCrash: typeof data.nextCrash === "number" ? data.nextCrash : null,
+      roundId: data.roundId || "",
+      forceCrashAt: typeof data.forceCrashAt === "number" ? data.forceCrashAt : null,
+      updatedAt: data.updatedAt || 0
+    };
+
+    if (isAdminUnlocked && el("mode") && data.mode) {
+      el("mode").value = data.mode;
+    }
+    updateAdminCrashLabel();
+
+    if (running && typeof data.forceCrashAt === "number" && data.forceCrashAt >= 1.0 && data.updatedAt > start) {
+      crashAt = Math.min(mult, Number(data.forceCrashAt));
+      endRound();
+      return;
+    }
+
+    if (data.roundId && data.roundId !== lastSeenRoundId && data.roundId !== currentRoundId) {
+      lastSeenRoundId = data.roundId;
+      clearInterval(timer);
+      newRound();
     }
   } catch (e) {}
 }
@@ -901,13 +1068,27 @@ async function rejectReq(id) {
   }
 }
 
-function adminCrashNow() {
+async function adminCrashNow() {
   if (!isAdminUnlocked) return;
   if (!running) {
     alert("Abhi koi aeroplane chal nahi raha.");
     return;
   }
-  crashAt = mult;
+  const crashVal = Number(mult.toFixed(2));
+  crashAt = crashVal;
+  if (FIREBASE_DB_URL) {
+    try {
+      await fetch(`${FIREBASE_DB_URL}/liveCrash.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...syncedCrashConfig,
+          forceCrashAt: crashVal,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+  }
   endRound();
 }
 
@@ -938,7 +1119,7 @@ function bet(p) {
   el("amount" + p).disabled = true;
   el("auto" + p).disabled = true;
   el("autoEnabled" + p).disabled = true;
-  el("i" + p).innerText = `Bet ${n}` + (bets[p].auto ? ` • Auto ${bets[p].auto}x` : "");
+  el("i" + p).innerText = `Bet ${n} (Cut)` + (bets[p].auto ? ` • Auto ${bets[p].auto}x` : "");
 }
 
 function cashout(p) {
@@ -952,26 +1133,38 @@ function cashout(p) {
   el("c" + p).disabled = true;
 }
 
+function computeCrashPointForRound(cfg) {
+  const forced = cfg && typeof cfg.nextCrash === "number" && cfg.nextCrash >= 1.01 ? Number(cfg.nextCrash) : 0;
+  if (forced > 0) {
+    return forced;
+  }
+  const mode = (cfg && cfg.mode) || "range_1_2";
+  if (mode === "range_1_2") {
+    return Number((1.05 + Math.random() * 0.94).toFixed(2));
+  }
+  if (mode === "early") {
+    return 1.2 + Math.random() * 0.8;
+  }
+  if (mode === "medium") {
+    return 2.0 + Math.random() * 2.0;
+  }
+  if (mode === "long") {
+    return 5.0 + Math.random() * 5.0;
+  }
+  return 1.05 + Math.random() * 8.95;
+}
+
 function newRound() {
+  clearInterval(timer);
   running = true;
   crashed = false;
   mult = 1;
   bets = { 1: null, 2: null };
-  const mode = (isAdminUnlocked && el("mode")) ? el("mode").value : "random";
-  const forced = (isAdminUnlocked && el("forceCrashInput")) ? Number(el("forceCrashInput").value) : 0;
+  currentRoundId = syncedCrashConfig.roundId || ("R_" + Date.now());
+  lastSeenRoundId = currentRoundId;
 
-  if (forced && forced >= 1.05) {
-    crashAt = forced;
-    el("forceCrashInput").value = "";
-  } else if (mode === "early") {
-    crashAt = 1.2 + Math.random() * 0.8;
-  } else if (mode === "medium") {
-    crashAt = 2.0 + Math.random() * 2.0;
-  } else if (mode === "long") {
-    crashAt = 5.0 + Math.random() * 5.0;
-  } else {
-    crashAt = 1.05 + Math.random() * 8.95;
-  }
+  crashAt = computeCrashPointForRound(syncedCrashConfig);
+  updateAdminCrashLabel();
 
   el("mult").innerText = "1.00x";
   el("mult").style.color = "#fff";
@@ -1032,6 +1225,7 @@ function endRound() {
 
   for (let p = 1; p <= 2; p++) {
     if (bets[p] && !bets[p].done) {
+      bets[p].done = true;
       el("i" + p).innerText = `Lost ${bets[p].amount}`;
     }
     el("c" + p).disabled = true;
@@ -1043,7 +1237,10 @@ function endRound() {
   history = history.slice(0, 10);
   el("history").innerHTML = history.map(h => `<span class="pill">${h}</span>`).join("");
 
-  setTimeout(newRound, 3500);
+  setTimeout(async () => {
+    await syncGlobalCrashFromFirebase();
+    newRound();
+  }, 3500);
 }
 
 applyAdminState();
@@ -1051,11 +1248,13 @@ wallet();
 updateWithdrawPreview();
 loadRequestsFromFirebase();
 loadWithdrawalsFromFirebase();
+syncGlobalCrashFromFirebase();
 setInterval(() => {
   loadRequestsFromFirebase();
   loadWithdrawalsFromFirebase();
   syncUserBalanceFromFirebase();
-}, 5000);
+  syncGlobalCrashFromFirebase();
+}, 2000);
 newRound();
 </script>
 </body>
