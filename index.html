@@ -1094,6 +1094,10 @@ async function rejectReq(id) {
   }
 }
 
+function getHalfRewardCoins(betAmount) {
+  return Math.floor(betAmount * 0.5);
+}
+
 function bet(p) {
   if (!running || bets[p]) return;
   const n = Number(el("amount" + p).value);
@@ -1111,7 +1115,7 @@ function bet(p) {
   el("b" + p).style.display = "none";
   el("c" + p).style.display = "flex";
   el("c" + p).disabled = false;
-  el("cashAmt" + p).innerText = n;
+  el("cashAmt" + p).innerText = getHalfRewardCoins(n);
   el("amount" + p).disabled = true;
   el("auto" + p).disabled = true;
   el("autoEnabled" + p).disabled = true;
@@ -1122,7 +1126,7 @@ function cashout(p) {
   const b = bets[p];
   if (!running || !b || b.done) return;
   b.done = true;
-  const won = Math.floor(b.amount * mult);
+  const won = getHalfRewardCoins(b.amount);
   coins += won;
   wallet();
   el("i" + p).innerText = `Won ${won} @ ${mult.toFixed(2)}x`;
@@ -1193,7 +1197,7 @@ function flightTick() {
         cashout(p);
       } else {
         el("c" + p).disabled = false;
-        el("cashAmt" + p).innerText = Math.floor(b.amount * mult);
+        el("cashAmt" + p).innerText = getHalfRewardCoins(b.amount);
       }
     }
   }
