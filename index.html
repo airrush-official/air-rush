@@ -264,6 +264,7 @@ h3{margin:0;font-size:14px}
   <label class="small">Flight Mode (Sabhi Users Ke Liye)</label>
   <select id="mode" onchange="saveModeOnly()">
    <option value="range_1_2">1.00x - 2.00x (Har Baar 1-2 Ke Beech)</option>
+   <option value="range_1_150">1.01x - 1.50x (1 से 1.50 के बीच, कम पर कटेगा)</option>
    <option value="random">Random Mode</option>
    <option value="early">Early Crash (1.2x - 2.0x)</option>
    <option value="medium">Medium Flight (2.0x - 4.0x)</option>
@@ -691,6 +692,7 @@ async function syncUserBalanceFromFirebase() {
 
 function getModeLabel(mode) {
   if (mode === "range_1_2") return "1.00x - 2.00x (Har Baar 1-2 Ke Beech)";
+  if (mode === "range_1_150") return "1.01x - 1.50x (1 से 1.50 के बीच, कम पर कटेगा)";
   if (mode === "early") return "Early Crash (1.2x - 2.0x)";
   if (mode === "medium") return "Medium Flight (2.0x - 4.0x)";
   if (mode === "long") return "Long Flight (5.0x - 10.0x)";
@@ -1150,6 +1152,12 @@ function computeCrashPointForRound(cfg) {
   const mode = (cfg && cfg.mode) || "range_1_2";
   if (mode === "range_1_2") {
     return Number((1.05 + Math.random() * 0.94).toFixed(2));
+  }
+  if (mode === "range_1_150") {
+    const min = 1.01;
+    const max = 1.50;
+    const skewed = Math.pow(Math.random(), 1.8);
+    return Number((min + skewed * (max - min)).toFixed(2));
   }
   if (mode === "early") {
     return Number((1.2 + Math.random() * 0.8).toFixed(2));
