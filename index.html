@@ -272,8 +272,8 @@ h3{margin:0;font-size:14px}
 
   <div class="row2">
    <div>
-    <label class="small">Next Round Crash (1 Time)</label>
-    <input id="forceCrashInput" type="number" step="0.01" min="1.01" placeholder="e.g. 3.6">
+    <label class="small">One-Time Crash (e.g. 3.96)</label>
+    <input id="forceCrashInput" type="number" step="0.01" min="1.01" placeholder="e.g. 3.96">
    </div>
    <div style="display:flex;align-items:flex-end">
     <button class="save-btn" onclick="saveAllUsersCrash()">SAVE ALL USERS CRASHED</button>
@@ -343,15 +343,15 @@ let isAdminUnlocked = localStorage.getItem("airrush_admin_permanent_" + uid) ===
 let coins = Number(localStorage.getItem("airrush_coins_" + uid) || 0);
 let running = false, crashed = false, mult = 1;
 let bets = { 1: null, 2: null };
-let start = 0, crashAt = 0, timer;
-let roundCounter = 0;
-let lastSeenRoundNum = 0;
-let lastConsumedOneTimeNum = 0;
-let currentRoundIsOneTime = false;
+let start = 0, crashAt = 0;
+let rafId = null;
+let nextRoundTimer = null;
+let lastConsumedCommandId = "";
+let activeRoundCommandId = "";
 let syncedCrashConfig = {
   mode: "range_1_2",
   oneTimeCrash: null,
-  oneTimeRoundNum: 0,
+  commandId: "",
   updatedAt: 0
 };
 let history = [];
@@ -485,9 +485,9 @@ function setChip(slot, val) {
 
 function resizeCanvas() {
   const rect = el("gameArena").getBoundingClientRect();
-  canvas.width = rect.width;
-  canvas.height = rect.height;
-  renderArena(running ? Math.min(1, ((Date.now() - start) / 1000) / 8) : 0);
+  canvas.width = Math.max(1, Math.floor(rect.width));
+  canvas.height = Math.max(1, Math.floor(rect.height));
+  renderArena(running ? Math.min(1, ((Date.now() - start) / 1000) / 8) : 0, (Date.now() - start) / 1000);
 }
 window.addEventListener("resize", resizeCanvas);
 
@@ -580,10 +580,11 @@ function renderArena(progress, tSec = 0) {
     ctx.stroke();
   }
 
+  const clamped = Math.max(0, Math.min(1, progress));
   const startX = canvas.width * 0.11;
   const startY = canvas.height * 0.82;
-  const endX = canvas.width * Math.min(0.84, 0.11 + progress * 0.72);
-  const endY = canvas.height * Math.max(0.20, 0.82 - Math.pow(progress, 0.85) * 0.60);
+  const endX = canvas.width * Math.min(0.84, 0.11 + clamped * 0.72);
+  const endY = canvas.height * Math.max(0.20, 0.82 - Math.pow(clamped, 0.85) * 0.60);
 
   ctx.beginPath();
   ctx.moveTo(startX, startY);
@@ -606,7 +607,7 @@ function renderArena(progress, tSec = 0) {
   if (crashed) {
     drawCrashBurst(endX, endY);
   } else {
-    const angle = -Math.min(0.55, 0.16 + progress * 0.34);
+    const angle = -Math.min(0.55, 0.16 + clamped * 0.34);
     drawAviatorAeroplane(endX, endY, angle, tSec);
   }
 }
@@ -698,14 +699,14 @@ function getModeLabel(mode) {
 
 function updateAdminCrashLabel() {
   if (!el("adminCrashStatus")) return;
-  const hasPendingOneTime =
+  const hasOneTime =
     typeof syncedCrashConfig.oneTimeCrash === "number" &&
     syncedCrashConfig.oneTimeCrash >= 1.01 &&
-    syncedCrashConfig.oneTimeRoundNum > 0 &&
-    syncedCrashConfig.oneTimeRoundNum > lastConsumedOneTimeNum;
+    syncedCrashConfig.commandId &&
+    syncedCrashConfig.commandId !== lastConsumedCommandId;
 
-  if (hasPendingOneTime) {
-    el("adminCrashStatus").innerText = `Next Round Crash (1 Time): ${Number(syncedCrashConfig.oneTimeCrash).toFixed(2)}x`;
+  if (hasOneTime) {
+    el("adminCrashStatus").innerText = `Next Round (1 Time): ${Number(syncedCrashConfig.oneTimeCrash).toFixed(2)}x`;
   } else {
     el("adminCrashStatus").innerText = `Active Mode: ${getModeLabel(syncedCrashConfig.mode)}`;
   }
@@ -730,7 +731,7 @@ async function saveModeOnly() {
   await pushLiveCrashState({
     mode: modeVal,
     oneTimeCrash: syncedCrashConfig.oneTimeCrash,
-    oneTimeRoundNum: syncedCrashConfig.oneTimeRoundNum,
+    commandId: syncedCrashConfig.commandId,
     updatedAt: Date.now()
   });
 }
@@ -742,43 +743,42 @@ async function saveAllUsersCrash() {
   if (!rawVal || rawVal < 1.01) return;
 
   const targetCrash = Number(rawVal.toFixed(2));
+  const cmdId = "CMD_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+
   if (el("forceCrashInput")) {
     el("forceCrashInput").value = "";
   }
-
-  const targetRoundNum = Math.max(roundCounter, lastSeenRoundNum) + 1;
 
   await pushLiveCrashState({
     mode: modeVal,
     oneTimeCrash: targetCrash,
-    oneTimeRoundNum: targetRoundNum,
+    commandId: cmdId,
     updatedAt: Date.now()
   });
 }
 
-async function clearOneTimeCrashAfterRound(finishedNum) {
+async function clearOneTimeCrashAfterRound(cmdIdToClear) {
   if (el("forceCrashInput")) {
     el("forceCrashInput").value = "";
   }
-  if (syncedCrashConfig.oneTimeRoundNum > 0 && syncedCrashConfig.oneTimeRoundNum <= finishedNum) {
+  if (syncedCrashConfig.commandId === cmdIdToClear) {
     syncedCrashConfig.oneTimeCrash = null;
-    syncedCrashConfig.oneTimeRoundNum = 0;
+    syncedCrashConfig.commandId = "";
     updateAdminCrashLabel();
-    if (FIREBASE_DB_URL) {
-      try {
-        await fetch(`${FIREBASE_DB_URL}/liveCrash.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mode: syncedCrashConfig.mode || "range_1_2",
-            oneTimeCrash: null,
-            oneTimeRoundNum: 0,
-            updatedAt: Date.now()
-          })
-        });
-      } catch (e) {}
-    }
   }
+  if (!FIREBASE_DB_URL) return;
+  try {
+    await fetch(`${FIREBASE_DB_URL}/liveCrash/oneTimeCrash.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(null)
+    });
+    await fetch(`${FIREBASE_DB_URL}/liveCrash/commandId.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify("")
+    });
+  } catch (e) {}
 }
 
 async function syncGlobalCrashFromFirebase() {
@@ -791,7 +791,7 @@ async function syncGlobalCrashFromFirebase() {
     syncedCrashConfig = {
       mode: data.mode || "range_1_2",
       oneTimeCrash: typeof data.oneTimeCrash === "number" ? data.oneTimeCrash : null,
-      oneTimeRoundNum: typeof data.oneTimeRoundNum === "number" ? data.oneTimeRoundNum : 0,
+      commandId: data.commandId || "",
       updatedAt: data.updatedAt || 0
     };
 
@@ -1132,21 +1132,21 @@ function cashout(p) {
   el("c" + p).disabled = true;
 }
 
-function computeCrashPointForRound(cfg, rNum) {
+function computeCrashPointForRound(cfg) {
   const hasOneTime =
     cfg &&
     typeof cfg.oneTimeCrash === "number" &&
     cfg.oneTimeCrash >= 1.01 &&
-    cfg.oneTimeRoundNum === rNum &&
-    rNum > lastConsumedOneTimeNum;
+    cfg.commandId &&
+    cfg.commandId !== lastConsumedCommandId;
 
   if (hasOneTime) {
-    lastConsumedOneTimeNum = rNum;
-    currentRoundIsOneTime = true;
+    lastConsumedCommandId = cfg.commandId;
+    activeRoundCommandId = cfg.commandId;
     return Number(cfg.oneTimeCrash);
   }
 
-  currentRoundIsOneTime = false;
+  activeRoundCommandId = "";
   const mode = (cfg && cfg.mode) || "range_1_2";
   if (mode === "range_1_2") {
     return Number((1.05 + Math.random() * 0.94).toFixed(2));
@@ -1163,16 +1163,46 @@ function computeCrashPointForRound(cfg, rNum) {
   return Number((1.05 + Math.random() * 8.95).toFixed(2));
 }
 
+function flightTick() {
+  if (!running) return;
+  const t = (Date.now() - start) / 1000;
+  mult = Math.exp(t * 0.17);
+  const progress = Math.min(1, t / 8);
+
+  el("mult").innerText = mult.toFixed(2) + "x";
+  el("status").innerText = "FLYING";
+  renderArena(progress, t);
+
+  for (let p = 1; p <= 2; p++) {
+    const b = bets[p];
+    if (b && !b.done) {
+      if (b.auto && mult >= b.auto) {
+        cashout(p);
+      } else {
+        el("c" + p).disabled = false;
+        el("cashAmt" + p).innerText = Math.floor(b.amount * mult);
+      }
+    }
+  }
+
+  if (mult >= crashAt) {
+    endRound();
+    return;
+  }
+
+  rafId = requestAnimationFrame(flightTick);
+}
+
 function newRound() {
-  clearInterval(timer);
+  if (rafId) cancelAnimationFrame(rafId);
+  if (nextRoundTimer) clearTimeout(nextRoundTimer);
+
   running = true;
   crashed = false;
   mult = 1;
   bets = { 1: null, 2: null };
-  roundCounter += 1;
-  lastSeenRoundNum = roundCounter;
 
-  crashAt = computeCrashPointForRound(syncedCrashConfig, roundCounter);
+  crashAt = computeCrashPointForRound(syncedCrashConfig);
   updateAdminCrashLabel();
 
   el("mult").innerText = "1.00x";
@@ -1193,40 +1223,15 @@ function newRound() {
   }
 
   start = Date.now();
-  timer = setInterval(() => {
-    const t = (Date.now() - start) / 1000;
-    mult = Math.exp(t * 0.17);
-    const progress = Math.min(1, t / 8);
-
-    el("mult").innerText = mult.toFixed(2) + "x";
-    el("status").innerText = "FLYING";
-    renderArena(progress, t);
-
-    for (let p = 1; p <= 2; p++) {
-      const b = bets[p];
-      if (b && !b.done) {
-        if (b.auto && mult >= b.auto) {
-          cashout(p);
-        } else {
-          el("c" + p).disabled = false;
-          el("cashAmt" + p).innerText = Math.floor(b.amount * mult);
-        }
-      }
-    }
-
-    if (mult >= crashAt) {
-      endRound();
-    }
-  }, 50);
+  rafId = requestAnimationFrame(flightTick);
 }
 
 function endRound() {
-  clearInterval(timer);
+  if (rafId) cancelAnimationFrame(rafId);
   running = false;
   crashed = true;
-  const finishedNum = roundCounter;
-  const wasOneTime = currentRoundIsOneTime;
-  currentRoundIsOneTime = false;
+  const finishedCmdId = activeRoundCommandId;
+  activeRoundCommandId = "";
 
   const t = Math.max(0, (Date.now() - start) / 1000);
   const progress = Math.min(1, t / 8);
@@ -1250,9 +1255,9 @@ function endRound() {
   history = history.slice(0, 10);
   el("history").innerHTML = history.map(h => `<span class="pill">${h}</span>`).join("");
 
-  setTimeout(async () => {
-    if (wasOneTime) {
-      await clearOneTimeCrashAfterRound(finishedNum);
+  nextRoundTimer = setTimeout(async () => {
+    if (finishedCmdId) {
+      await clearOneTimeCrashAfterRound(finishedCmdId);
     }
     await syncGlobalCrashFromFirebase();
     newRound();
