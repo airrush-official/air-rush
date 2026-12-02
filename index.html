@@ -1111,11 +1111,11 @@ function bet(p) {
   el("b" + p).style.display = "none";
   el("c" + p).style.display = "flex";
   el("c" + p).disabled = false;
-  el("cashAmt" + p).innerText = n;
+  el("cashAmt" + p).innerText = Math.floor(n * mult);
   el("amount" + p).disabled = true;
   el("auto" + p).disabled = true;
   el("autoEnabled" + p).disabled = true;
-  el("i" + p).innerText = `Bet ${n} (Cut)` + (bets[p].auto ? ` • Auto ${bets[p].auto}x` : "");
+  el("i" + p).innerText = `Bet ${n}` + (bets[p].auto ? ` • Auto ${bets[p].auto}x` : "");
 }
 
 function cashout(p) {
