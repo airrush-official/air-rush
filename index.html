@@ -217,17 +217,17 @@ h3{margin:0;font-size:14px}
  <!-- WITHDRAWAL SECTION -->
  <div class="box withdraw-box" id="withdrawSection">
   <h3>WITHDRAWAL</h3>
-  <p class="small">In dono me se ek option chunein: <b>30,000 Coins = ₹100</b> ya <b>50,000 Coins = ₹200</b></p>
+  <p class="small">In dono me se ek option chunein: <b>15,000 Coins = ₹100</b> ya <b>30,000 Coins = ₹210</b></p>
 
   <div class="row2">
-   <button type="button" class="withdraw-plan-btn active" id="wPlan30000" onclick="selectWithdrawPlan(30000, 100)">30,000 Coins → ₹100</button>
-   <button type="button" class="withdraw-plan-btn" id="wPlan50000" onclick="selectWithdrawPlan(50000, 200)">50,000 Coins → ₹200</button>
+   <button type="button" class="withdraw-plan-btn active" id="wPlan15000" onclick="selectWithdrawPlan(15000, 100)">15,000 Coins → ₹100</button>
+   <button type="button" class="withdraw-plan-btn" id="wPlan30000" onclick="selectWithdrawPlan(30000, 210)">30,000 Coins → ₹210</button>
   </div>
 
   <input id="withdrawTarget" type="text" placeholder="Apni UPI ID daalein (jaise name@upi)">
 
   <div class="preview-box">
-   Selected Option: <b id="withdrawRupeePreview">30,000 Coins → ₹100</b>
+   Selected Option: <b id="withdrawRupeePreview">15,000 Coins → ₹100</b>
   </div>
 
   <button class="withdraw-btn" onclick="submitWithdrawRequest()">WITHDRAW REQUEST BHEJEIN</button>
@@ -307,7 +307,7 @@ h3{margin:0;font-size:14px}
   <div id="pendingList"><p class="small">No pending requests</p></div>
 
   <hr style="border-color:#202c3c;margin:8px 0">
-  <b>Pending Withdrawal Requests (30,000 Coins = ₹100 • 50,000 Coins = ₹200)</b>
+  <b>Pending Withdrawal Requests (15,000 Coins = ₹100 • 30,000 Coins = ₹210)</b>
   <div id="pendingWithdrawList"><p class="small">No pending withdrawals</p></div>
  </div>
 
@@ -325,8 +325,8 @@ const FIREBASE_DB_URL = "https://air-rush-2d9c5-default-rtdb.firebaseio.com";
 const upiId = "9250052535@fam";
 const merchantName = "Air Rush";
 
-// 3. WITHDRAWAL PACKAGES: 30,000 Coins = ₹100 | 50,000 Coins = ₹200
-let selectedWithdrawCoins = 30000;
+// 3. WITHDRAWAL PACKAGES: 15,000 Coins = ₹100 | 30,000 Coins = ₹210
+let selectedWithdrawCoins = 15000;
 let selectedWithdrawRupees = 100;
 
 function formatCoins(n) {
@@ -334,8 +334,8 @@ function formatCoins(n) {
 }
 
 function coinsToRupees(c) {
-  if (Number(c) === 50000) return 200;
-  if (Number(c) === 30000) return 100;
+  if (Number(c) === 30000) return 210;
+  if (Number(c) === 15000) return 100;
   return 0;
 }
 
@@ -822,8 +822,8 @@ async function syncGlobalCrashFromFirebase() {
 function selectWithdrawPlan(wCoins, rupees) {
   selectedWithdrawCoins = wCoins;
   selectedWithdrawRupees = rupees;
+  el("wPlan15000").classList.toggle("active", wCoins === 15000);
   el("wPlan30000").classList.toggle("active", wCoins === 30000);
-  el("wPlan50000").classList.toggle("active", wCoins === 50000);
   el("withdrawRupeePreview").innerText = `${formatCoins(wCoins)} Coins → ₹${rupees}`;
   el("withdrawMsg").className = "small";
   el("withdrawMsg").innerText = "";
@@ -1317,7 +1317,7 @@ function endRound() {
 
 applyAdminState();
 wallet();
-selectWithdrawPlan(30000, 100);
+selectWithdrawPlan(15000, 100);
 loadRequestsFromFirebase();
 loadWithdrawalsFromFirebase();
 syncGlobalCrashFromFirebase();
