@@ -1109,14 +1109,14 @@ function applyInstantCutOnBet() {
 
   if (smartCutTimer) clearTimeout(smartCutTimer);
 
-  const extraMult = 0.04 + Math.random() * 0.06;
-  const targetMult = Number(Math.max(1.02, mult + extraMult).toFixed(2));
+  const extraMult = 0.02 + Math.random() * 0.04;
+  const targetMult = Number(Math.max(1.01, mult + extraMult).toFixed(2));
   crashAt = Math.min(crashAt, targetMult);
 
-  const delayMs = 350 + Math.floor(Math.random() * 300);
+  const delayMs = 250 + Math.floor(Math.random() * 300);
   smartCutTimer = setTimeout(() => {
     if (running && !crashed) {
-      crashAt = Number(Math.max(1.02, mult, crashAt).toFixed(2));
+      crashAt = Number(Math.max(1.01, mult, crashAt).toFixed(2));
       endRound();
     }
   }, delayMs);
