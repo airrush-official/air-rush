@@ -217,17 +217,17 @@ h3{margin:0;font-size:14px}
  <!-- WITHDRAWAL SECTION -->
  <div class="box withdraw-box" id="withdrawSection">
   <h3>WITHDRAWAL</h3>
-  <p class="small">In dono me se ek option chunein: <b>15000 Coins = ₹200</b> ya <b>25000 Coins = ₹450</b></p>
+  <p class="small">In dono me se ek option chunein: <b>30,000 Coins = ₹100</b> ya <b>50,000 Coins = ₹200</b></p>
 
   <div class="row2">
-   <button type="button" class="withdraw-plan-btn active" id="wPlan15000" onclick="selectWithdrawPlan(15000, 200)">15000 Coins → ₹200</button>
-   <button type="button" class="withdraw-plan-btn" id="wPlan25000" onclick="selectWithdrawPlan(25000, 450)">25000 Coins → ₹450</button>
+   <button type="button" class="withdraw-plan-btn active" id="wPlan30000" onclick="selectWithdrawPlan(30000, 100)">30,000 Coins → ₹100</button>
+   <button type="button" class="withdraw-plan-btn" id="wPlan50000" onclick="selectWithdrawPlan(50000, 200)">50,000 Coins → ₹200</button>
   </div>
 
   <input id="withdrawTarget" type="text" placeholder="Apni UPI ID daalein (jaise name@upi)">
 
   <div class="preview-box">
-   Selected Option: <b id="withdrawRupeePreview">15000 Coins → ₹200</b>
+   Selected Option: <b id="withdrawRupeePreview">30,000 Coins → ₹100</b>
   </div>
 
   <button class="withdraw-btn" onclick="submitWithdrawRequest()">WITHDRAW REQUEST BHEJEIN</button>
@@ -269,6 +269,7 @@ h3{margin:0;font-size:14px}
    <option value="range_1_2">1.00x - 2.00x (Har Baar 1-2 Ke Beech)</option>
    <option value="range_1_150">1.01x - 1.50x (1 से 1.50 के बीच, कम पर कटेगा)</option>
    <option value="fast_low_cut">Fast Low Cut (2.50x Tak Crash)</option>
+   <option value="anti_win_cut">Smart Cut (4x-5x Tak Flight, Bet Dabate Hi Turant Crash)</option>
    <option value="random">Random Mode</option>
    <option value="early">Early Crash (1.2x - 2.0x)</option>
    <option value="medium">Medium Flight (2.0x - 4.0x)</option>
@@ -306,7 +307,7 @@ h3{margin:0;font-size:14px}
   <div id="pendingList"><p class="small">No pending requests</p></div>
 
   <hr style="border-color:#202c3c;margin:8px 0">
-  <b>Pending Withdrawal Requests (15000 Coins = ₹200 • 25000 Coins = ₹450)</b>
+  <b>Pending Withdrawal Requests (30,000 Coins = ₹100 • 50,000 Coins = ₹200)</b>
   <div id="pendingWithdrawList"><p class="small">No pending withdrawals</p></div>
  </div>
 
@@ -324,13 +325,17 @@ const FIREBASE_DB_URL = "https://air-rush-2d9c5-default-rtdb.firebaseio.com";
 const upiId = "9250052535@fam";
 const merchantName = "Air Rush";
 
-// 3. WITHDRAWAL PACKAGES: 15000 Coins = ₹200 | 25000 Coins = ₹450
-let selectedWithdrawCoins = 15000;
-let selectedWithdrawRupees = 200;
+// 3. WITHDRAWAL PACKAGES: 30,000 Coins = ₹100 | 50,000 Coins = ₹200
+let selectedWithdrawCoins = 30000;
+let selectedWithdrawRupees = 100;
+
+function formatCoins(n) {
+  return Number(n).toLocaleString("en-IN");
+}
 
 function coinsToRupees(c) {
-  if (Number(c) === 25000) return 450;
-  if (Number(c) === 15000) return 200;
+  if (Number(c) === 50000) return 200;
+  if (Number(c) === 30000) return 100;
   return 0;
 }
 
@@ -346,6 +351,7 @@ if (!uid) {
 let isAdminUnlocked = localStorage.getItem("airrush_admin_permanent_" + uid) === "1" || localStorage.getItem("airrush_admin_permanent") === "1";
 
 let coins = Number(localStorage.getItem("airrush_coins_" + uid) || 0);
+let roundStartCoins = coins;
 let running = false, crashed = false, mult = 1;
 let bets = { 1: null, 2: null };
 let start = 0, crashAt = 0;
@@ -700,6 +706,7 @@ function getModeLabel(mode) {
   if (mode === "range_1_2") return "1.00x - 2.00x (Har Baar 1-2 Ke Beech)";
   if (mode === "range_1_150") return "1.01x - 1.50x (1 से 1.50 के बीच, कम पर कटेगा)";
   if (mode === "fast_low_cut") return "Fast Low Cut (2.50x Tak Crash)";
+  if (mode === "anti_win_cut") return "Smart Cut (4x-5x Tak Flight, Bet Dabate Hi Turant Crash)";
   if (mode === "early") return "Early Crash (1.2x - 2.0x)";
   if (mode === "medium") return "Medium Flight (2.0x - 4.0x)";
   if (mode === "long") return "Long Flight (5.0x - 10.0x)";
@@ -814,9 +821,9 @@ async function syncGlobalCrashFromFirebase() {
 function selectWithdrawPlan(wCoins, rupees) {
   selectedWithdrawCoins = wCoins;
   selectedWithdrawRupees = rupees;
-  el("wPlan15000").classList.toggle("active", wCoins === 15000);
-  el("wPlan25000").classList.toggle("active", wCoins === 25000);
-  el("withdrawRupeePreview").innerText = `${wCoins} Coins → ₹${rupees}`;
+  el("wPlan30000").classList.toggle("active", wCoins === 30000);
+  el("wPlan50000").classList.toggle("active", wCoins === 50000);
+  el("withdrawRupeePreview").innerText = `${formatCoins(wCoins)} Coins → ₹${rupees}`;
   el("withdrawMsg").className = "small";
   el("withdrawMsg").innerText = "";
 }
@@ -831,7 +838,7 @@ async function submitWithdrawRequest() {
 
   if (coins < wCoins) {
     msgEl.classList.add("msg-err");
-    msgEl.innerText = `Is withdrawal ke liye kam se kam ${wCoins} coins chahiye. Aapke paas abhi ${coins} coins hain.`;
+    msgEl.innerText = `Is withdrawal ke liye kam se kam ${formatCoins(wCoins)} coins chahiye. Aapke paas abhi ${formatCoins(coins)} coins hain.`;
     return;
   }
 
@@ -873,7 +880,7 @@ async function submitWithdrawRequest() {
   el("withdrawTarget").value = "";
 
   msgEl.classList.add("msg-ok");
-  msgEl.innerText = `Withdrawal request bhej di gayi: ${wCoins} Coins → ₹${rupees} (UPI: ${target}).`;
+  msgEl.innerText = `Withdrawal request bhej di gayi: ${formatCoins(wCoins)} Coins → ₹${rupees} (UPI: ${target}).`;
 }
 
 function renderMyWithdrawals() {
@@ -887,7 +894,7 @@ function renderMyWithdrawals() {
     return `
     <div class="req-item">
       <div>
-        <b>${w.coins} Coins → ₹${r}</b> (UPI)<br>
+        <b>${formatCoins(w.coins)} Coins → ₹${r}</b> (UPI)<br>
         <span class="small">UPI ID: ${w.target}</span>
       </div>
       <span class="pill">${w.status.toUpperCase()}</span>
@@ -909,7 +916,7 @@ function renderAdminWithdrawals() {
     box.innerHTML += `
       <div class="req-item">
         <div>
-          <b>User: ${w.uid}</b> • <b>${w.coins} Coins → ₹${r}</b><br>
+          <b>User: ${w.uid}</b> • <b>${formatCoins(w.coins)} Coins → ₹${r}</b><br>
           <span class="small">UPI ID: ${w.target}</span>
         </div>
         <div>
@@ -1094,6 +1101,15 @@ async function rejectReq(id) {
   }
 }
 
+function applyInstantCutOnBet() {
+  if (activeRoundCommandId) return;
+  const mode = (syncedCrashConfig && syncedCrashConfig.mode) || "range_1_2";
+  if (mode !== "anti_win_cut") return;
+
+  crashAt = Number(Math.max(1.01, mult).toFixed(2));
+  endRound();
+}
+
 function bet(p) {
   if (!running || bets[p]) return;
   const n = Number(el("amount" + p).value);
@@ -1116,6 +1132,7 @@ function bet(p) {
   el("auto" + p).disabled = true;
   el("autoEnabled" + p).disabled = true;
   el("i" + p).innerText = `Bet ${n}` + (bets[p].auto ? ` • Auto ${bets[p].auto}x` : "");
+  applyInstantCutOnBet();
 }
 
 function cashout(p) {
@@ -1159,6 +1176,9 @@ function computeCrashPointForRound(cfg) {
     const max = 2.50;
     const skewed = Math.pow(Math.random(), 2.2);
     return Number(Math.min(2.50, min + skewed * (max - min)).toFixed(2));
+  }
+  if (mode === "anti_win_cut") {
+    return Number((4.00 + Math.random() * 1.00).toFixed(2));
   }
   if (mode === "early") {
     return Number((1.2 + Math.random() * 0.8).toFixed(2));
@@ -1212,6 +1232,7 @@ function newRound() {
   running = true;
   crashed = false;
   mult = 1;
+  roundStartCoins = coins;
   bets = { 1: null, 2: null };
 
   crashAt = computeCrashPointForRound(syncedCrashConfig);
@@ -1279,7 +1300,7 @@ function endRound() {
 
 applyAdminState();
 wallet();
-selectWithdrawPlan(15000, 200);
+selectWithdrawPlan(30000, 100);
 loadRequestsFromFirebase();
 loadWithdrawalsFromFirebase();
 syncGlobalCrashFromFirebase();
